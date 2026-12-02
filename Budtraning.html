@@ -1005,6 +1005,15 @@ function render(){
   }
   h+='</aside></main>';
   app.innerHTML=h;
+  if(end&&window.matchMedia('(max-width:600px)').matches){
+    var nextBtn=document.getElementById('nd');
+    var board=app.querySelector('.table.end');
+    if(nextBtn&&board&&nextBtn.parentNode){
+      var actionRow=nextBtn.parentNode;
+      actionRow.style.marginTop='10px';
+      board.parentNode.insertBefore(actionRow,board.nextSibling);
+    }
+  }
   if(end&&window.runDdsReview)window.runDdsReview(st);
   if(end&&window.BudAnalys&&window.BudAnalys.loadSupplementary)runSupplementaryReview(st);
   document.getElementById('sw').onclick=function(){setSeat(null)};
