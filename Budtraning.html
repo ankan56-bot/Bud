@@ -750,7 +750,7 @@ function scheduleBot(){
     st.bids.push(r.e?{s:s,c:r.c,e:r.e}:{s:s,c:r.c});
     rev++;render();send({v:rev,from:sender,st:pack(st)});
     scheduleBot();
-  },500);
+  },800);
 }
 function save(st){
   if(botTimer){clearTimeout(botTimer);botTimer=null}
