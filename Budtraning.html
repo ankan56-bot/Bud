@@ -737,6 +737,14 @@ function reviewHtml(st){
   var h='<div class="card"><p class="status">Automatisk rättning</p>';
   h+='<p><b>'+esc(result.summary||'')+'</b></p>';
   if(result.auction&&result.auction.errors&&result.auction.errors.length){h+='<div class="review-item fel"><b>Budgivningskontroll</b><ul>'+result.auction.errors.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'}
+  if(st.mode==='stord'){
+    var opponentBids=(st.bids||[]).filter(function(b){return isBot(b.s,st)&&b.c!=='P'&&b.e;});
+    if(opponentBids.length){
+      h+='<div class="review-item"><b>Motståndarnas förklaringar</b>';
+      opponentBids.forEach(function(b){h+='<p><b>'+esc(NAME[b.s]+' · '+txt(b.c))+'</b>: '+esc(b.e)+'</p>';});
+      h+='</div>';
+    }
+  }
   h+='<div class="review-list">';
   (result.items||[]).forEach(function(it){
     var cls=it.bedomning==='rätt'?'ok':it.bedomning==='fel'?'fel':'mid';
