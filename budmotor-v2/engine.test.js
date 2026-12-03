@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decide, validateAuction, isBalanced, assessStrong2CInterference } = require('./engine');
+const { decide, validateAuction, isBalanced, assessStrong2CInterference, classifyAuctionMode } = require('./engine');
 
 const state = (hp, lengths) => ({
   auction: { dealer: 'N', calls: [] },
@@ -14,6 +14,24 @@ const competitive2C = (hp, lengths, ruleFacts = {}) => ({
   auction: { dealer: 'N', calls: [{ seat: 'N', call: '2C' }, { seat: 'E', call: '2D' }] },
   hand: { seat: 'S', hp, lengths },
   ruleFacts
+});
+
+
+test('V14 mode classifier keeps STORD, MOTHAND and OSTORD separate', () => {
+  const auction = calls => ({ dealer: 'N', calls });
+  const call = (seat, bid) => ({ seat, call: bid });
+  assert.equal(classifyAuctionMode(auction([call('N', '1H'), call('E', 'P')]), 'N').mode, 'OSTORD');
+  assert.equal(classifyAuctionMode(auction([call('N', '1H'), call('E', 'X')]), 'N').mode, 'STORD');
+  assert.equal(classifyAuctionMode(auction([call('E', '1H'), call('S', 'P'), call('W', '1S')]), 'N').mode, 'MOTHAND');
+  assert.equal(classifyAuctionMode(auction([call('E', '1H'), call('S', 'P')]), 'N').mode, 'UNRESOLVED');
+});
+
+test('V14 mode classifier recognizes opponent redouble/intervention as action after our opening', () => {
+  const auction = { dealer: 'N', calls: [
+    { seat: 'N', call: '1H' }, { seat: 'E', call: 'P' },
+    { seat: 'S', call: 'P' }, { seat: 'W', call: 'X' }
+  ] };
+  assert.equal(classifyAuctionMode(auction, 'N').mode, 'STORD');
 });
 
 test('V14 strong 2C interference: pass requires 0–4 HP and no ace', () => {
