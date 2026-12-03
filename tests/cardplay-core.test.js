@@ -33,8 +33,8 @@ const defenderView = Play.viewForSeat(state, "E");
 assert.deepEqual(Object.keys(defenderView.visibleHands).sort(), ["E", "N"]);
 assert.equal(defenderView.visibleHands.W, undefined);
 
-// Complete all 13 tricks using only legal choices; every card is played exactly once.
-const played = [];
+// Complete all 13 tricks using only legal choices; count the opening lead too.
+const played = state.currentTrick.map(play => play.card);
 while (state.status === "playing") {
   const seat = state.turn;
   const card = Play.legalCards(state, seat)[0];
