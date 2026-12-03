@@ -55,6 +55,41 @@ function chooseLongest(hand) {
   return tied.sort((a,b) => SUIT_ORDER.indexOf(b)-SUIT_ORDER.indexOf(a))[0];
 }
 
+function honorCount(hand, suit) {
+  const values = hand.honors && hand.honors[suit];
+  if (!Array.isArray(values)) return null;
+  return values.map(v => String(v).toUpperCase()).filter(v => ['A','K','Q'].includes(v)).length;
+}
+function choosePreemptSuit(hand, minLength) {
+  const tied = SUIT_ORDER.filter(s => hand.lengths[s] >= minLength);
+  if (!tied.length) return null;
+  return tied.sort((a,b) => hand.lengths[b]-hand.lengths[a] || SUIT_ORDER.indexOf(b)-SUIT_ORDER.indexOf(a))[0];
+}
+function preemptDecision(hand, hp) {
+  if (hp < 6 || hp > 10) return null;
+  const lengths = hand.lengths;
+  const suit8 = choosePreemptSuit(hand, 8);
+  const sevenFour = SUIT_ORDER.some(s => lengths[s] === 7 && SUIT_ORDER.some(t => t !== s && lengths[t] === 4));
+  if (suit8 || sevenFour) {
+    const suit = suit8 || choosePreemptSuit(hand, 7);
+    return decision('BID', '4' + suit, 'OSTORD-OPEN-PREEMPT-4', 'OSTÖRD v14: 6–10 HP with an eight-card suit or 7–4 shape opens four in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit});
+  }
+  const suit7 = choosePreemptSuit(hand, 7);
+  if (suit7) {
+    const honors = honorCount(hand, suit7);
+    if (honors === null) return decision('UNDEFINED', null, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING', 'The seven-card preempt requires at least two of A/K/Q; honor data is missing, so no bid is inferred.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
+    if (honors >= 2) return decision('BID', '3' + suit7, 'OSTORD-OPEN-PREEMPT-3', 'OSTÖRD v14: 6–10 HP with a seven-card suit and at least two of A/K/Q opens three in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit7});
+  }
+  const sixSuit = choosePreemptSuit(hand, 6);
+  if (sixSuit && ['D','H','S'].includes(sixSuit)) {
+    const unbidMajor = (lengths.H >= 4 && sixSuit !== 'H') || (lengths.S >= 4 && sixSuit !== 'S');
+    const honors = honorCount(hand, sixSuit);
+    if (!unbidMajor && honors === null) return decision('UNDEFINED', null, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING', 'The six-card preempt requires at least two of A/K/Q and no four-card unbid major; honor data is missing.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
+    if (!unbidMajor && honors >= 2) return decision('BID', '2' + sixSuit, 'OSTORD-OPEN-PREEMPT-2', 'OSTÖRD v14: 6–10 HP with exactly six cards in diamonds/hearts/spades, at least two of A/K/Q, and no four-card unbid major opens two in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:sixSuit});
+  }
+  return null;
+}
+
 /** Opening priority tree migrated from the OSTÖRD v14 rulebook. */
 function decide(state) {
   const hand = state.hand || {};
@@ -84,7 +119,7 @@ function decide(state) {
     return decision('BID', '2C', 'OSTORD-OPEN-STRONG-2C', 'OSTÖRD v14: 2C is the strong opening for 22+ balanced or 20+ unbalanced/semi-balanced hands.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
   }
 
-  // Natural one-level opening: 12–19 HP; 11 only in fourth seat after three passes.
+  const preempt = preemptDecision(hand, hp);\n  if (preempt) return preempt;\n\n  // Natural one-level opening: 12–19 HP; 11 only in fourth seat after three passes.
   const allowed11 = hp === 11 && isFourthAfterThreePasses(state.auction || {});
   if ((hp >= 12 && hp <= 19) || allowed11) {
     const suit = chooseLongest(hand);
