@@ -19,9 +19,21 @@
     const game = start(config);
     if (!game) return null;
     (history || []).forEach(entry => {
-      if (!entry || entry.seat !== game.session.turn) throw new Error("Spelhistoriken har fel turordning.");
-      game.session = Play.playCard(game.session, entry.seat, entry.card);
-      game.history.push({ seat: entry.seat, card: entry.card });
+      // Older room/save payloads encode each play as "seat|card".
+      // Normalize that persisted format before validating turn order.
+      let play = entry;
+      if (typeof entry === "string") {
+        const separator = entry.indexOf("|");
+        play = separator > 0 && separator < entry.length - 1
+          ? { seat: entry.slice(0, separator), card: entry.slice(separator + 1) }
+          : null;
+      }
+      if (!play || typeof play.seat !== "string" || typeof play.card !== "string" ||
+          play.seat !== game.session.turn) {
+        throw new Error("Spelhistoriken har fel turordning.");
+      }
+      game.session = Play.playCard(game.session, play.seat, play.card);
+      game.history.push({ seat: play.seat, card: play.card });
     });
     return game;
   }
