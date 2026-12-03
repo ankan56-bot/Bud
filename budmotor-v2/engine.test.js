@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decide, validateAuction, isBalanced, assessStrong2CInterference, classifyAuctionMode } = require('./engine');
+const { decide, validateAuction, isBalanced, assessStrong2CInterference, assessFitAndPointType, classifyAuctionMode } = require('./engine');
 
 const state = (hp, lengths) => ({
   auction: { dealer: 'N', calls: [] },
@@ -16,6 +16,31 @@ const competitive2C = (hp, lengths, ruleFacts = {}) => ({
   ruleFacts
 });
 
+
+test('V14 fit gate requires 8 combined trumps and selects HP vs STP by fixed-trump state', () => {
+  const a = { C: 3, D: 3, H: 4, S: 3 };
+  const b7 = { C: 3, D: 3, H: 3, S: 4 };
+  const b8 = { C: 2, D: 3, H: 4, S: 4 };
+  const noFit = assessFitAndPointType(a, b7, 'H', false);
+  assert.equal(noFit.fitStatus, 'NOT_CONFIRMED');
+  assert.equal(noFit.pointType, 'HP');
+  const fitButNotFixed = assessFitAndPointType(a, b8, 'H', false);
+  assert.equal(fitButNotFixed.fitStatus, 'FIT_CONFIRMED');
+  assert.equal(fitButNotFixed.pointType, 'HP');
+  const fixed = assessFitAndPointType(a, b8, 'H', true);
+  assert.equal(fixed.fitStatus, 'FIT_CONFIRMED');
+  assert.equal(fixed.pointType, 'STP');
+  assert.equal(assessFitAndPointType(a, b7, 'H', true).status, 'UNRESOLVED');
+});
+
+test('V14 fit gate rejects incomplete hand shapes rather than inferring missing cards', () => {
+  assert.equal(assessFitAndPointType(
+    { C: 3, D: 3, H: 4, S: 3 },
+    { C: 3, D: 3, H: 3, S: 3 },
+    'H',
+    false
+  ).status, 'INVALID_INPUT');
+});
 
 test('V14 mode classifier keeps STORD, MOTHAND and OSTORD separate', () => {
   const auction = calls => ({ dealer: 'N', calls });
