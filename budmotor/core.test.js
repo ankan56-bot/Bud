@@ -158,6 +158,6 @@ test('club-diamond four-card tie requires comparison data', () => {
 });
 
 test('club-diamond tie uses explicit final club tie-break when all comparison data matches', () => {
-  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:3,H:3,D:4,C:3},suitHp:{C:4,D:4},honors:{C:['A'],D:['A']}} });
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:3,H:2,D:4,C:4},suitHp:{C:4,D:4},honors:{C:['A'],D:['A']}} });
   assert.equal(result.call, '1C');
 });
