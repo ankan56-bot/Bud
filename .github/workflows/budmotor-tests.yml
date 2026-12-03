@@ -22,5 +22,16 @@ jobs:
           for file in budmotor/*.js; do
             node --check "$file"
           done
+      - name: Check browser test page script syntax
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path("budmotor/opening-test.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script>(.*?)</script>', html, re.I | re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
+          pathlib.Path("/tmp/opening-test.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/opening-test.js
       - name: Run new engine regression tests
         run: node --test budmotor/*.test.js
