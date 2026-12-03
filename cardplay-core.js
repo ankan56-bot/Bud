@@ -23,16 +23,22 @@
   function cardParts(card) {
     if (typeof card !== "string" || card.length < 2) throw new Error("Ogiltigt kort.");
     const suit = card[0], rank = card.slice(1);
-    if (!SUITS.includes(suit) || !RANKS.includes(rank)) throw new Error("Ogiltigt kort: " + card);
-    return { suit, rank, value: RANKS.indexOf(rank) };
+    let value;
+    if (/^(?:[2-9]|10|1[1-4])$/.test(rank)) value = Number(rank) - 2;
+    else value = RANKS.indexOf(rank);
+    if (!SUITS.includes(suit) || value < 0 || value > 12) throw new Error("Ogiltigt kort: " + card);
+    return { suit, rank, value };
   }
   function validateHands(hands) {
     if (!hands || !SEATS.every(s => Array.isArray(hands[s]) && hands[s].length === 13)) {
       throw new Error("En giltig giv med 13 kort per spelare krävs.");
     }
     const cards = SEATS.flatMap(s => hands[s]);
-    cards.forEach(cardParts);
-    if (new Set(cards).size !== 52) throw new Error("Given måste innehålla 52 unika kort.");
+    const identities = cards.map(card => {
+      const parts = cardParts(card);
+      return parts.suit + parts.value;
+    });
+    if (new Set(identities).size !== 52) throw new Error("Given måste innehålla 52 unika kort.");
   }
   function clone(state) {
     return {
