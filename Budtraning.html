@@ -691,7 +691,7 @@ function playPanelHtml(st,me,g){
   h+='</div>';return h;
 }
 function playConfig(st){return {id:st.id,hands:st.hands,bids:st.bids};}
-function playGame(st){if(!st||!st.hands||!ended(st)||!window.BudPlayController)return null;try{return window.BudPlayController.restore(playConfig(st),st.played||[])}catch(e){return null}}
+function playGame(st){if(!st||!st.hands||!ended(st))return null;if(!window.BudPlayController||!window.BudPlayAdapter||!window.BudPlay)return null;try{window.__budPlayError='';return window.BudPlayController.restore(playConfig(st),st.played||[])}catch(e){window.__budPlayError=String(e&&e.message||e);return null}}
 function playComplete(st){var g=playGame(st);return !g||g.session.status==="complete"}
 function pack(st){
   if(!st||!st.hands)return {menu:true,no:(st&&st.no)||0,mode:modeSel,focus:focusSel,playerMode:playerMode};
@@ -1044,7 +1044,7 @@ function render(){
   }
   h+='</div><aside class="side"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><p class="status" style="margin:0">Budgivning</p>'+(canUndo(st)?'<button id="undo" class="sm">Ångra mitt senaste bud</button>':'')+'</div><div class="ascroll">'+auctionHtml(st,end)+'</div></div>';
   if(end){
-    if(game&&game.session.status==='playing')h+=playPanelHtml(st,me,game);
+    if(game&&game.session.status==='playing')h+=playPanelHtml(st,me,game);else if(!game)h+='<div class="card"><p class="status">Kortspel kunde inte starta</p><p class="mu">'+esc(window.__budPlayError||'Kortspelsmotorn kunde inte skapa en spelsession.')+'</p></div>';
     h+='<div class="card"><p class="status">'+contractText(st)+'</p>'+oppList(st)+'<div class="row" style="margin-top:12px"><button id="rp" '+(roomConfig.count&&!roomReady()?'disabled':'')+'>Spela om given</button><button id="nd" class="pri" '+(roomConfig.count&&!roomReady()?'disabled':'')+'>Ny giv</button></div>'+(roomConfig.count&&!roomReady()?'<p class="mu">Väntar på spelare innan nästa giv.</p>':'')+'</div>'+reviewHtml(st);
   }else if(mine){
     h+='<div class="card"><p class="status">'+(seat==='X'?NAME[me]+' bjuder':'Din tur att bjuda')+'</p><div class="lv">';
