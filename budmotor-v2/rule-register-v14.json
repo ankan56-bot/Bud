@@ -96,6 +96,20 @@
       },
       "implementation": "Not yet implemented in STORD v2",
       "tests": []
+    },
+    {
+      "id": "NS_OPEN_2NT_20_21_BALANCED",
+      "family": "Opening bid",
+      "sourceStatus": "User-confirmed Nordisk Standard rule carried into v2; source text not re-opened in this change",
+      "details": {
+        "opening": "Balanced 20–21 HP opens 2NT",
+        "priority": "Applied after the strict 1NT 15–17 balanced opening rule"
+      },
+      "implementation": "Implemented in decide() for the opening auction only",
+      "tests": [
+        "open-2nt-balanced-20-21",
+        "open-2nt-boundaries-19-22"
+      ]
     }
   ],
   "explicitGaps": [
