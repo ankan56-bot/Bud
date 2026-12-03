@@ -30,7 +30,7 @@ function chooseLongest(hand) {
   if (max < 4) return null;
   if (max === 4 && tied.length > 1) {
     // Explicit 4-4-4-1 special rule: lowest four-card suit.
-    if ([3,3,3,4].some((n, i) => SUIT_ORDER.every((s,j) => lengths[s] === [3,3,3,4][j]))) {
+    if (SUIT_ORDER.map(s => lengths[s]).sort((a,b) => a-b).join(',') === '1,4,4,4') {
       return SUIT_ORDER.find(s => lengths[s] === 4);
     }
     if (tied.includes('H')) return 'H';
