@@ -2,6 +2,7 @@
 const { decision, validateAuction, selectModule } = require('./core');
 const ostord = require('./ostord');
 const stord = require('./stord');
+const opening = require('./opening');
 
 /**
  * New engine entry point. State shape:
@@ -18,6 +19,6 @@ function decide(state) {
   const module = selectModule(state.auction);
   if (module === 'OSTORD') return ostord.decide(state);
   if (module === 'STORD') return stord.decide(state);
-  return decision('UNDEFINED', null, 'OPENING_NOT_YET_MIGRATED', 'Opening rules are not yet migrated into the new engine.', { module });
+  return opening.decide(state);
 }
 module.exports = { decide };
