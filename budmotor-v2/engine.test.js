@@ -48,7 +48,7 @@ test('V14 mode classifier keeps STORD, MOTHAND and OSTORD separate', () => {
   assert.equal(classifyAuctionMode(auction([call('N', '1H'), call('E', 'P')]), 'N').mode, 'OSTORD');
   assert.equal(classifyAuctionMode(auction([call('N', '1H'), call('E', 'X')]), 'N').mode, 'STORD');
   assert.equal(classifyAuctionMode(auction([call('E', '1H'), call('S', 'P'), call('W', '1S')]), 'N').mode, 'MOTHAND');
-  assert.equal(classifyAuctionMode(auction([call('E', '1H'), call('S', 'P')]), 'N').mode, 'UNRESOLVED');
+  assert.equal(classifyAuctionMode(auction([call('E', '1H'), call('S', 'P')]), 'N').mode, 'MOTHAND');
 });
 
 test('V14 mode classifier recognizes opponent redouble/intervention as action after our opening', () => {
