@@ -90,7 +90,7 @@ button:disabled{opacity:.3;cursor:default}
  .hb{font-size:40px}.hb small{font-size:18px}.hl{font-size:11px}.eh{min-width:0;padding:6px 5px}.table .hand div{font-size:11px;white-space:normal}
  .fan{justify-content:center;gap:0}
  .cd{width:clamp(24px,8.2vw,34px);flex-basis:clamp(24px,8.2vw,34px);height:clamp(55px,17vw,68px);margin-left:clamp(-17px,-4.3vw,-12px);border-radius:6px;padding:4px 3px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
- .cd b{font-size:clamp(12px,3.7vw,16px)}.cd i{font-size:clamp(13px,4vw,17px);margin-top:2px}.cd::after{right:3px;bottom:3px;font-size:clamp(18px,6vw,24px)}
+ .cd b{font-size:clamp(9px,3vw,12px);white-space:nowrap;letter-spacing:-.4px}.cd i{font-size:clamp(13px,4vw,17px);margin-top:2px}.cd::after{right:3px;bottom:3px;font-size:clamp(18px,6vw,24px)}
  .side{gap:8px}.card{padding:11px}.bar{padding:10px;gap:8px}.bar>.row{flex-wrap:wrap;gap:5px}.bar .chip{font-size:11px;padding:4px 7px}.bar button{font-size:12px;padding:7px 9px}
  .lv{gap:4px}.st{gap:4px}.ops{gap:5px}
 }
@@ -142,7 +142,7 @@ button:disabled{opacity:.3;cursor:default}
 /* Öppna händer under budgivningen – avsett för betatest och felsökning */
 .seat .hand{width:100%;text-align:left;display:flex;flex-direction:column;gap:1px}
 .seat .hand div{font-size:11px;line-height:1.15;white-space:nowrap;letter-spacing:-.15px}
-.cd[data-s="♥"],.cd[data-s="♣"]{background:#e5e5e5}
+.cd[data-s="♥"],.cd[data-s="♣"]{background:#d8d8d8}
 .report-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.58);display:grid;place-items:center;padding:18px}
 .report-dialog{width:min(100%,520px);max-height:min(88dvh,720px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .report-dialog h2{font-family:"Iowan Old Style",Georgia,serif;margin:0 0 8px;font-size:26px}
@@ -630,7 +630,7 @@ function auctionHtml(st,end){
     var pass=b.c==='P';
     h+='<div class="ac-wrap"><div class="ac'+(pass?' pass':'')+'">'+(pass?'Pass':fmt(b.c))+'</div></div>';
   });
-  if(!end)h+='<div class="ac cur">…</div>';
+  /* Don't render the empty placeholder cell before a bid exists. */
   return h+'</div>';
 }
 var savedFlag=false,copied=false,room='',rev=0,lastStateEventTime=0,roomSyncTimer=null,roomSyncing=false,es=null,connState='offline',sender=Math.random().toString(36).slice(2,8);
@@ -953,6 +953,12 @@ function handBlock(st,me){
   var latest=last===st.bids.length-1,pass=lc==='P';
   return '<div class="row"><span class="nm">'+(roomConfig.count?esc(seatOwnerName(me))+' ('+NAME[me]+')':(playerName?esc(playerName)+' ('+NAME[me]+')':NAME[me]))+(seat==='X'?(turn(st)===me?' · på tur':''):' · du')+'</span>'+(me===st.dealer?'<span class="dl" style="margin:0">D</span>':'')+'<span class="lc'+(latest?' latest':'')+(pass?' pass':'')+'">'+(lc!==null?fmt(lc):'&nbsp;')+'</span></div>'+fanHtml(st.hands[me])+'<div class="row"><button id="hpb" class="sm ghost">'+(showHp?'Dölj poäng':'Visa poäng')+'</button>'+(showHp?'<span class="chip" style="background:rgba(0,0,0,.28);color:#f1ecdc;border-color:rgba(255,255,255,.2)">'+hpInfo(st.hands[me])+'</span>':'')+'</div>';
 }
+function leaveRoomToStart(){
+  try{if(room)localStorage.removeItem('bt_room_config_'+room);localStorage.removeItem('bt_room');localStorage.removeItem('bt_seat')}catch(e){}
+  resetRoomSession();room='';seat=null;lastSeat=null;roomConfig={count:0,bothNS:false};roomPlayers={};
+  if(es){try{es.close()}catch(e){}es=null}if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null}
+  connState='offline';render();
+}
 function render(){
   if(!room){roomScreen();return}
   if(!roomConfig.count||!state||!state.hands||!seat){roomLobby();return}
@@ -971,8 +977,8 @@ function render(){
     document.getElementById('pm2').onclick=function(){setPlayerMode('partner')};
     document.getElementById('go2').onclick=function(){clr();save(newDeal(no+1,modeSel,focusSel,newSeed(),humanSeatsForNewDeal()))};
     b2.onclick=function(){setSel('ostord',focusSel);b2.classList.add('on');b1.classList.remove('on')};
-    document.getElementById('new-room').onclick=function(){try{localStorage.removeItem('bt_room_config_'+room)}catch(e){}resetRoomSession();room='';seat=null;roomConfig={count:0,bothNS:false};roomPlayers={};try{localStorage.removeItem('bt_room');localStorage.removeItem('bt_seat')}catch(e){}if(es)es.close();if(presenceTimer)clearInterval(presenceTimer);connState='offline';render()};document.getElementById('sw').onclick=function(){setSeat(null)};
-    document.getElementById('rm').onclick=function(){room='';try{localStorage.removeItem('bt_room')}catch(e){}if(es)es.close();connState='offline';render()};
+    document.getElementById('sw').onclick=function(){setSeat(null)};
+    document.getElementById('rm').onclick=leaveRoomToStart;
     Array.prototype.forEach.call(app.querySelectorAll('[data-f]'),function(b){b.onclick=function(){setSel(modeSel,b.getAttribute('data-f'));Array.prototype.forEach.call(app.querySelectorAll('[data-f]'),function(c){c.classList.toggle('on',c===b)})}});
     attachSaved();attachReportTools();
     return;
@@ -981,7 +987,7 @@ function render(){
   var pos={l:'W',t:'N',r:'E'},x=ctx(st);
   function seatView(s){return (s===me||(seat==='X'&&(s==='N'||s==='S')))?handBlock(st,s):seatHtml(st,s,rel(s))}
   function rel(s){return s===partner(me)?'Partner':''}
-  var h='<header class="bar"><div class="brand"><b>♠</b>Budträning</div><div class="row"><span class="chip hi">Giv '+st.no+(st.rep?' · omspel':'')+'</span><span class="chip">'+(st.mode==='ostord'?'Ostörd':'Alla bjuder')+'</span>'+(st.focus&&st.focus!=='alla'?'<span class="chip">'+focLabel(st.focus)+'</span>':'')+'<span class="chip">'+(roomConfig.count?(seat==='X'?esc(seatOwnerName('N'))+' (Nord och Syd)':esc(seatOwnerName(me))+' ('+NAME[me]+')'):(seat==='X'?(playerName?esc(playerName)+' · N/S':'En enhet'):(playerName?esc(playerName)+' ('+NAME[me]+')':'Du är '+NAME[me])))+'</span><span class="chip">'+connLabel()+'</span></div><div class="row"><button id="sv" class="sm">'+'Rapportera giv'+'</button><button id="btb" class="sm">Byt bord</button><button id="md" class="sm">Byt tema</button><button id="sw" class="sm">Byt plats</button><button id="new-room" class="sm">Nytt rum</button><button id="cpb" class="sm">Spelkod</button><button id="fsb" class="sm">Helskärm</button></div></header><main class="main">';
+  var h='<header class="bar"><div class="brand"><b>♠</b>Budträning</div><div class="row"><span class="chip hi">Giv '+st.no+(st.rep?' · omspel':'')+'</span><span class="chip">'+(st.mode==='ostord'?'Ostörd':'Alla bjuder')+'</span>'+(st.focus&&st.focus!=='alla'?'<span class="chip">'+focLabel(st.focus)+'</span>':'')+'<span class="chip">'+(roomConfig.count?(seat==='X'?esc(seatOwnerName('N'))+' (Nord och Syd)':esc(seatOwnerName(me))+' ('+NAME[me]+')'):(seat==='X'?(playerName?esc(playerName)+' · N/S':'En enhet'):(playerName?esc(playerName)+' ('+NAME[me]+')':'Du är '+NAME[me])))+'</span><span class="chip">'+connLabel()+'</span></div><div class="row"><button id="sv" class="sm">'+'Rapportera giv'+'</button><button id="btb" class="sm">Byt bord</button><button id="md" class="sm">Byt tema</button><button id="sw" class="sm">Byt plats</button><button id="new-room" class="sm">Byt rum</button><button id="cpb" class="sm">Spelkod</button><button id="fsb" class="sm">Helskärm</button></div></header><main class="main">';
   var hbx=x.lb?'<div class="hb">'+fmt(x.lb)+(x.dbl===1?' <small>X</small>':x.dbl===2?' <small>XX</small>':'')+'</div><div class="hl">'+(end?'Slutkontrakt · ':'Högsta bud · ')+NAME[x.lbS]+'</div>':'<div class="hl">'+(end?'Alla passade':'Ingen har bjudit än')+'</div>';
   h+='<div class="board-column">';
   if(end){
@@ -1021,6 +1027,7 @@ function render(){
   var fb=document.getElementById('fsb');if(fb)fb.onclick=function(){try{var d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}}catch(e){}};
   document.getElementById('md').onclick=function(){if(roomConfig.count){requestRoomAction('menu');return}clr();setSel(st.mode||'stord',st.focus||'alla');save({menu:true,no:st.no})};
   document.getElementById('btb').onclick=function(){if(roomConfig.count){requestRoomAction('menu');return}clr();setSel(st.mode||'stord',st.focus||'alla');save({menu:true,no:st.no})};
+  var nr=document.getElementById('new-room');if(nr)nr.onclick=leaveRoomToStart;
   document.getElementById('sv').onclick=saveDeal;
   var hb=document.getElementById('hpb');if(hb)hb.onclick=function(){showHp=!showHp;try{localStorage.setItem('bt_hp',showHp?'1':'0')}catch(e){}render()};
   var un=document.getElementById('undo');if(un)un.onclick=undoBid;
