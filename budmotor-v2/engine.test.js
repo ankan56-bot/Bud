@@ -164,3 +164,24 @@ test('v2: existing trainer/legacy engine is not imported', () => {
   const source = require('node:fs').readFileSync(require.resolve('./engine'), 'utf8');
   assert.doesNotMatch(source, /require\(['"]\.\.\//);
 });
+
+
+test('v2: opening HP outside explicit ranges stays undefined', () => {
+  for (const hp of [-1, 38, 14, 18, 19, 22, 23]) {
+    const result = decide(state(hp, { C: 3, D: 3, H: 3, S: 4 }));
+    assert.equal(result.status, hp < 0 || hp > 37 ? 'INVALID_HAND' : 'UNDEFINED');
+  }
+});
+
+test('v2: malformed total suit length never triggers a balanced opening', () => {
+  const result = decide(state(16, { C: 3, D: 3, H: 3, S: 3 }));
+  assert.equal(result.status, 'UNDEFINED');
+  assert.equal(result.ruleId, 'V2_OPENING_SHAPE_MISSING');
+});
+
+test('v2: opening rules require a complete, valid hand shape', () => {
+  const result = decide(state(16, { C: 3, D: 3, H: 3, S: 4 }));
+  assert.equal(result.call, '1N');
+  const malformed = decide(state(16, { C: 3, D: 3, H: 3, S: 5 }));
+  assert.equal(malformed.status, 'UNDEFINED');
+});
