@@ -48,7 +48,7 @@ function chooseLongest(hand) {
       if (cHonors && dHonors) {
         for (let i=0;i<4;i++) if (cHonors[i] !== dHonors[i]) return cHonors[i] > dHonors[i] ? 'C' : 'D';
       }
-      return 'C';
+      return null; // Missing/equal tie-break evidence is not permission to assume clubs.
     }
   }
   // For equal 5-5 or 6-6 lengths, choose the higher-ranking suit.
@@ -126,6 +126,7 @@ function decide(state) {
   const allowed11 = hp === 11 && isFourthAfterThreePasses(state.auction || {});
   if ((hp >= 12 && hp <= 19) || allowed11) {
     const suit = chooseLongest(hand);
+    if (!suit) return decision('UNDEFINED', null, 'OSTORD-OPEN-4-4-CLUB-DIAMOND-TIE-INCOMPLETE', 'The source tie-break between four-card clubs and diamonds requires suit HP and then honor comparison; the required comparison data is missing or tied.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
     if (suit) return decision('BID', SUIT_BID[suit], allowed11 ? 'OSTORD-OPEN-11-FOURTH' : 'OSTORD-OPEN-1-SUIT-12-19', allowed11
       ? 'OSTÖRD v14: 11 HP opens in fourth hand after three passes.'
       : 'OSTÖRD v14: open 1 in the selected longest suit with 12–19 HP and at least four cards.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit});
