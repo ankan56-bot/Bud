@@ -1,0 +1,48 @@
+const assert = require("node:assert/strict");
+const Play = require("../cardplay-core.js");
+
+const suits = ["S", "H", "D", "C"];
+const ranks = "23456789TJQKA";
+const deck = suits.flatMap(s => [...ranks].map(r => s + r));
+const hands = { N: [], E: [], S: [], W: [] };
+deck.forEach((card, i) => hands[["N", "E", "S", "W"][i % 4]].push(card));
+
+let state = Play.createPlaySession({ hands, declarer: "S", contract: { level: 4, trump: "H" } });
+assert.equal(state.turn, "W");
+assert.deepEqual(Object.keys(Play.viewForSeat(state, "N").visibleHands).sort(), ["N"]);
+assert.throws(() => Play.playCard(state, "N", state.hands.N[0]), /tur/);
+
+// Opening lead exposes dummy, but never the other defender's hand.
+state = Play.playCard(state, "W", Play.legalCards(state, "W")[0]);
+const nView = Play.viewForSeat(state, "N");
+assert.deepEqual(Object.keys(nView.visibleHands).sort(), ["N", "E"]);
+assert.equal(nView.visibleHands.W, undefined);
+assert.equal(nView.visibleHands.S, undefined);
+
+// Complete all 13 tricks using only legal choices; every card is played exactly once.
+const played = [];
+while (state.status === "playing") {
+  const seat = state.turn;
+  const card = Play.legalCards(state, seat)[0];
+  played.push(card);
+  state = Play.playCard(state, seat, card);
+}
+assert.equal(state.tricks.length, 13);
+assert.equal(state.tricksWon.NS + state.tricksWon.EW, 13);
+assert.equal(new Set(played).size, 52);
+assert.equal(state.status, "complete");
+assert.throws(() => Play.playCard(state, state.turn, state.hands[state.turn][0]), /avslutat/);
+
+// Following suit is enforced when the player has the led suit.
+let follow = Play.createPlaySession({ hands, declarer: "S", contract: { level: 1, trump: "N" } });
+const lead = Play.legalCards(follow, "W").find(c => c[0] === "S");
+follow = Play.playCard(follow, "W", lead);
+const nextSeat = follow.turn;
+const ledSuit = lead[0];
+const hand = follow.hands[nextSeat];
+const offSuit = hand.find(c => c[0] !== ledSuit);
+if (offSuit && hand.some(c => c[0] === ledSuit)) {
+  assert.throws(() => Play.playCard(follow, nextSeat, offSuit), /följa färg/);
+}
+
+console.log("cardplay-core: all tests passed");
