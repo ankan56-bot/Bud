@@ -74,19 +74,19 @@ function preemptDecision(hand, hp) {
     const suit = suit8 || choosePreemptSuit(hand, 7);
     return decision('BID', '4' + suit, 'OSTORD-OPEN-PREEMPT-4', 'OSTÖRD v14: 6–10 HP with an eight-card suit or 7–4 shape opens four in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit});
   }
-  const suit7 = choosePreemptSuit(hand, 7);
-  if (suit7) {
-    const honors = honorCount(hand, suit7);
-    if (honors === null) return decision('UNDEFINED', null, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING', 'The seven-card preempt requires at least two of A/K/Q; honor data is missing, so no bid is inferred.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
-    if (honors >= 2) return decision('BID', '3' + suit7, 'OSTORD-OPEN-PREEMPT-3', 'OSTÖRD v14: 6–10 HP with a seven-card suit and at least two of A/K/Q opens three in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit7});
-  }
-  const sixSuit = choosePreemptSuit(hand, 6);
-  if (sixSuit && ['D','H','S'].includes(sixSuit)) {
-    const unbidMajor = (lengths.H >= 4 && sixSuit !== 'H') || (lengths.S >= 4 && sixSuit !== 'S');
-    const honors = honorCount(hand, sixSuit);
-    if (!unbidMajor && honors === null) return decision('UNDEFINED', null, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING', 'The six-card preempt requires at least two of A/K/Q and no four-card unbid major; honor data is missing.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
-    if (!unbidMajor && honors >= 2) return decision('BID', '2' + sixSuit, 'OSTORD-OPEN-PREEMPT-2', 'OSTÖRD v14: 6–10 HP with exactly six cards in diamonds/hearts/spades, at least two of A/K/Q, and no four-card unbid major opens two in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:sixSuit});
-  }
+  const sevenCandidates = SUIT_ORDER.filter(s => lengths[s] === 7)
+    .map(s => ({s, honors: honorCount(hand, s)}));
+  const qualifiedSeven = sevenCandidates.filter(x => x.honors !== null && x.honors >= 2)
+    .sort((a,b) => SUIT_ORDER.indexOf(b.s)-SUIT_ORDER.indexOf(a.s))[0];
+  if (qualifiedSeven) return decision('BID', '3' + qualifiedSeven.s, 'OSTORD-OPEN-PREEMPT-3', 'OSTÖRD v14: 6–10 HP with a seven-card suit and at least two of A/K/Q opens three in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:qualifiedSeven.s});
+  if (sevenCandidates.some(x => x.honors === null)) return decision('UNDEFINED', null, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING', 'A seven-card suit may qualify for the three-level preempt, but A/K/Q data is missing.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
+  const sixCandidates = ['D','H','S'].filter(s => lengths[s] === 6)
+    .filter(s => !((lengths.H >= 4 && s !== 'H') || (lengths.S >= 4 && s !== 'S')))
+    .map(s => ({s, honors: honorCount(hand, s)}));
+  const qualifiedSix = sixCandidates.filter(x => x.honors !== null && x.honors >= 2)
+    .sort((a,b) => SUIT_ORDER.indexOf(b.s)-SUIT_ORDER.indexOf(a.s))[0];
+  if (qualifiedSix) return decision('BID', '2' + qualifiedSix.s, 'OSTORD-OPEN-PREEMPT-2', 'OSTÖRD v14: 6–10 HP with exactly six cards in diamonds/hearts/spades, at least two of A/K/Q, and no four-card unbid major opens two in the suit.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:qualifiedSix.s});
+  if (sixCandidates.some(x => x.honors === null)) return decision('UNDEFINED', null, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING', 'A six-card minor/major preempt may qualify, but A/K/Q data is missing.', {module:'OPENING',sourceStatus:'INCOMPLETE_INPUT'});
   return null;
 }
 
