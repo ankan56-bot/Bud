@@ -26,7 +26,14 @@ assert.deepEqual(Object.keys(Controller.visible(game, "N").visibleHands).sort(),
 const restored = Controller.restore(config, game.history);
 assert.deepEqual(restored.history, game.history);
 assert.equal(restored.session.turn, game.session.turn);
+
+// Room/save payloads persist plays as "seat|card" strings; restore both formats.
+const serializedHistory = game.history.map(play => play.seat + "|" + play.card);
+const restoredFromStrings = Controller.restore(config, serializedHistory);
+assert.deepEqual(restoredFromStrings.history, game.history);
+assert.equal(restoredFromStrings.session.turn, game.session.turn);
 assert.throws(() => Controller.restore(config, [{ seat: "N", card: hands.N[0] }]), /fel turordning/);
+assert.throws(() => Controller.restore(config, ["malformed"]), /fel turordning/);
 while (game.session.status === "playing") game = Controller.botPlay(game, game.session.turn);
 assert.equal(game.history.length, 52);
 assert.equal(game.session.status, "complete");
