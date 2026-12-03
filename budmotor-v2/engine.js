@@ -110,4 +110,67 @@ function decide(state) {
   return result('UNDEFINED', null, 'V2_RULE_NOT_IMPLEMENTED', 'This sequence is not implemented in the independent v2 engine yet; no bid is invented.');
 }
 
-module.exports = { decide, validateAuction, isBalanced };
+/**
+ * Assess a proposed call in the recovered competitive-response family after
+ * a strong 2C opening. This is a validator, not a bidding selector: V14 does
+ * not provide enough detail to choose among all legal actions.
+ *
+ * state.ruleFacts may include:
+ *   aces: integer 0..4
+ *   stopperInInterferenceSuit: boolean
+ *   lengthThreshold: 'source' (5-card minimum) or 'automatic' (6-card minimum)
+ */
+function assessStrong2CInterference(state, proposedCall) {
+  if (!state || !state.auction || !state.hand) return result('INVALID_STATE', null, null, 'Expected auction and hand.');
+  const calls = state.auction.calls || [];
+  const first = calls[0];
+  const interference = calls[1];
+  if (!first || first.call !== '2C' || !interference || SIDE[first.seat] === SIDE[interference.seat] || interference.call === 'P') {
+    return result('UNDEFINED', null, 'V14_STRONG_2C_INTERFERENCE_CONTEXT', 'This is not the documented immediate opponent-interference sequence after our 2C opening.');
+  }
+  if (calls.length !== 2 || state.hand.seat !== NEXT[interference.seat] || SIDE[state.hand.seat] !== SIDE[first.seat]) {
+    return result('UNDEFINED', null, 'V14_STRONG_2C_INTERFERENCE_POSITION', 'Only the immediate partner response is assessed; later positions are not reconstructed.');
+  }
+
+  const hp = state.hand.hp;
+  const lengths = state.hand.lengths;
+  const facts = state.ruleFacts || {};
+  const rule = 'V14_STRONG_2C_AFTER_INTERFERENCE';
+  if (!Number.isFinite(hp) || hp < 0 || hp > 37) return result('INVALID_HAND', null, null, 'HP must be a number from 0 to 37.');
+  if (proposedCall === 'P') {
+    if (!Number.isInteger(facts.aces) || facts.aces < 0 || facts.aces > 4) {
+      return result('UNDEFINED', null, rule, 'Pass is only documented for 0–4 HP with no ace; ace count is required.');
+    }
+    return hp <= 4 && facts.aces === 0
+      ? result('ALLOWED', 'P', rule, 'V14 source condition met: 0–4 HP and no ace.')
+      : result('REJECTED', 'P', rule, 'Pass does not meet the documented 0–4 HP, no-ace condition.');
+  }
+  if (proposedCall === 'X') {
+    return result('ALLOWED', 'X', rule, 'V14 identifies the double in this response family as a penalty double, not a takeout double.', { meaning: 'PENALTY' });
+  }
+  if (/^[1-7][CDHS]$/.test(proposedCall)) {
+    const suit = proposedCall[1];
+    const minimum = facts.lengthThreshold === 'automatic' ? 6 : 5;
+    if (!lengths || !Number.isInteger(lengths[suit])) {
+      return result('UNDEFINED', null, rule, 'Suit length is required to assess the natural suit response.');
+    }
+    if (facts.lengthThreshold !== 'source' && facts.lengthThreshold !== 'automatic') {
+      return result('UNDEFINED', null, rule, 'Choose the documented source minimum (5 cards) or the automatic motor minimum (6 cards); they are distinct thresholds.');
+    }
+    return hp >= 5 && lengths[suit] >= minimum
+      ? result('ALLOWED', proposedCall, rule, 'Natural suit response meets the selected V14 strength and length minimum.', { minimumLength: minimum, lengthThreshold: facts.lengthThreshold })
+      : result('REJECTED', proposedCall, rule, 'Natural suit response requires at least 5 HP and the selected suit-length minimum.', { minimumLength: minimum, lengthThreshold: facts.lengthThreshold });
+  }
+  if (proposedCall === '2N') {
+    const balanced = isBalanced(lengths);
+    if (balanced === null || typeof facts.stopperInInterferenceSuit !== 'boolean') {
+      return result('UNDEFINED', null, rule, '2NT requires a known balanced shape and an explicit stopper assessment.');
+    }
+    return balanced && hp >= 5 && facts.stopperInInterferenceSuit
+      ? result('ALLOWED', '2N', rule, 'Balanced hand, 5+ HP and stopper in the interference suit are present.')
+      : result('REJECTED', '2N', rule, '2NT requires a balanced hand, 5+ HP and a stopper in the interference suit.');
+  }
+  return result('UNDEFINED', null, rule, 'V14 does not provide a complete response table for this call or position.');
+}
+
+module.exports = { decide, validateAuction, isBalanced, assessStrong2CInterference };
