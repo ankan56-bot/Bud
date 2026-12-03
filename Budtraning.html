@@ -985,7 +985,7 @@ function render(){
   }
   var st=state,me=mySeat(st),end=ended(st),t=turn(st),mine=!end&&t===me;
   var pos={l:'W',t:'N',r:'E'},x=ctx(st);
-  function seatView(s){return (s===me||(seat==='X'&&(s==='N'||s==='S')))?handBlock(st,s):seatHtml(st,s,rel(s))}
+  function seatView(s){if((me==='E'||me==='W')&&s===me)return seatHtml(st,s,rel(s));return (s===me||(seat==='X'&&(s==='N'||s==='S')))?handBlock(st,s):seatHtml(st,s,rel(s))}
   function rel(s){return s===partner(me)?'Partner':''}
   var h='<header class="bar"><div class="brand"><b>♠</b>Budträning</div><div class="row"><span class="chip hi">Giv '+st.no+(st.rep?' · omspel':'')+'</span><span class="chip">'+(st.mode==='ostord'?'Ostörd':'Alla bjuder')+'</span>'+(st.focus&&st.focus!=='alla'?'<span class="chip">'+focLabel(st.focus)+'</span>':'')+'<span class="chip">'+(roomConfig.count?(seat==='X'?esc(seatOwnerName('N'))+' (Nord och Syd)':esc(seatOwnerName(me))+' ('+NAME[me]+')'):(seat==='X'?(playerName?esc(playerName)+' · N/S':'En enhet'):(playerName?esc(playerName)+' ('+NAME[me]+')':'Du är '+NAME[me])))+'</span><span class="chip">'+connLabel()+'</span></div><div class="row"><button id="sv" class="sm">'+'Rapportera giv'+'</button><button id="btb" class="sm">Byt bord</button><button id="md" class="sm">Byt tema</button><button id="sw" class="sm">Byt plats</button><button id="new-room" class="sm">Byt rum</button><button id="cpb" class="sm">Spelkod</button><button id="fsb" class="sm">Helskärm</button></div></header><main class="main">';
   var hbx=x.lb?'<div class="hb">'+fmt(x.lb)+(x.dbl===1?' <small>X</small>':x.dbl===2?' <small>XX</small>':'')+'</div><div class="hl">'+(end?'Slutkontrakt · ':'Högsta bud · ')+NAME[x.lbS]+'</div>':'<div class="hl">'+(end?'Alla passade':'Ingen har bjudit än')+'</div>';
@@ -995,7 +995,7 @@ function render(){
     h+='<section class="table end">'+seatHand('N','Norr')+seatHand('W','Väst')+'<div class="center">'+hbx+'</div>'+seatHand('E','Öst')+seatHand('S','Syd')+'</section>';
     h+='<div id="dds-review" class="card dds-panel"><p class="status">Teoretiskt optimalt kontrakt</p><p class="mu">Väntar på DDS…</p></div>';
   }else{
-    h+='<section class="table"><div class="seatT">'+seatView('N')+'</div><div class="seatL">'+seatView('W')+'</div><div class="center">'+hbx+'</div><div class="seatR">'+seatView('E')+'</div><div class="mine">'+seatView('S')+'</div></section>';
+    h+='<section class="table"><div class="seatT">'+seatView('N')+'</div><div class="seatL">'+seatView('W')+'</div><div class="center">'+hbx+'</div><div class="seatR">'+seatView('E')+'</div><div class="mine">'+((me==='E'||me==='W')?handBlock(st,me):seatView('S'))+'</div></section>';
   }
   h+='</div><aside class="side"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><p class="status" style="margin:0">Budgivning</p>'+(canUndo(st)?'<button id="undo" class="sm">Ångra mitt senaste bud</button>':'')+'</div><div class="ascroll">'+auctionHtml(st,end)+'</div></div>';
   if(end){
