@@ -696,7 +696,11 @@ function build(m){
   advance(st);
   (m.h||[]).forEach(function(x){var s=x[0],c=x.slice(1);if(ended(st)||turn(st)!==s||!legal(st,c,s))return;st.bids.push({s:s,c:c});advance(st)});
   st.played=[];
-  if(ended(st)&&window.BudPlayController&&window.BudPlayAdapter.contractFromAuction(st.bids)){(m.p||[]).forEach(function(x){var z=x.indexOf("|");if(z<1)return;var s=x.slice(0,z),card=x.slice(z+1);try{var g=playGame(st);if(g&&g.session.turn===s){st.played.push(x)}}catch(e){}})}
+  if(ended(st)&&window.BudPlayController&&window.BudPlayAdapter.contractFromAuction(st.bids)){
+    var restored=playGame(st),valid=true;
+    (m.p||[]).forEach(function(x){if(!valid)return;var z=x.indexOf("|");if(z<1){valid=false;return}var s=x.slice(0,z),card=x.slice(z+1);try{if(!restored||restored.session.turn!==s){valid=false;return}restored=window.BudPlayController.play(restored,s,card);st.played.push(x)}catch(e){valid=false}});
+    if(!valid)st.played=[];
+  }
   return st;
 }
 function adopt(p){
@@ -736,7 +740,7 @@ function scheduleBot(){
   if(botTimer){clearTimeout(botTimer);botTimer=null}
   var st=state;
   if(roomSyncing||!st||!st.hands||!isRoomBotCoordinator())return;
-  if(ended(st)){var g=playGame(st);if(!g||g.session.status==="complete"||!isBot(g.session.turn,st))return;botTimer=setTimeout(function(){botTimer=null;if(roomSyncing||state!==st||roomConfig.count&&roomCoordinator()!==playerId)return;var pg=playGame(st);if(!pg||!isBot(pg.session.turn,st))return;try{var ng=window.BudPlayController.botPlay(pg,pg.session.turn);save(Object.assign({},st,{played:ng.history.map(function(p){return p.seat+"|"+p.card})}))}catch(e){}},500);return}
+  if(ended(st)){var g=playGame(st);if(!g||g.session.status==="complete")return;var actor=g.session.turn===g.session.dummy?g.session.declarer:g.session.turn;if(!isBot(actor,st))return;botTimer=setTimeout(function(){botTimer=null;if(roomSyncing||state!==st||roomConfig.count&&roomCoordinator()!==playerId)return;var pg=playGame(st);if(!pg)return;var controller=pg.session.turn===pg.session.dummy?pg.session.declarer:pg.session.turn;if(!isBot(controller,st))return;try{var ng=window.BudPlayController.botPlay(pg,pg.session.turn);save(Object.assign({},st,{played:ng.history.map(function(p){return p.seat+"|"+p.card})}))}catch(e){}},500);return}
   if(!isBot(turn(st),st))return;
   botTimer=setTimeout(function(){
     botTimer=null;
