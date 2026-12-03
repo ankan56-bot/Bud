@@ -190,6 +190,40 @@ function assessStrong2CInterference(state, proposedCall) {
 }
 
 /**
+ * V14 shared fit/point-type gate. This does not calculate support points:
+ * the source explicitly leaves the 11+ trump-length adjustment unresolved.
+ */
+function assessFitAndPointType(handA, handB, trumpSuit, trumpFixed) {
+  const validLengths = lengths => lengths && SUITS.every(s =>
+    Number.isInteger(lengths[s]) && lengths[s] >= 0 && lengths[s] <= 13
+  ) && SUITS.reduce((sum, s) => sum + lengths[s], 0) === 13;
+  if (!validLengths(handA) || !validLengths(handB) ||
+      !SUITS.includes(trumpSuit) || typeof trumpFixed !== 'boolean') {
+    return { status: 'INVALID_INPUT', fitStatus: 'UNRESOLVED', pointType: null };
+  }
+  const combinedTrumpLength = handA[trumpSuit] + handB[trumpSuit];
+  const fitConfirmed = combinedTrumpLength >= 8;
+  if (trumpFixed && !fitConfirmed) {
+    return {
+      status: 'UNRESOLVED',
+      fitStatus: 'NOT_CONFIRMED',
+      combinedTrumpLength,
+      pointType: null,
+      reason: 'V14 requires at least 8 combined trumps for confirmed fit; fixed-trump point type cannot be inferred here.'
+    };
+  }
+  return {
+    status: 'ASSESSED',
+    fitStatus: fitConfirmed ? 'FIT_CONFIRMED' : 'NOT_CONFIRMED',
+    combinedTrumpLength,
+    pointType: trumpFixed && fitConfirmed ? 'STP' : 'HP',
+    reason: trumpFixed && fitConfirmed
+      ? 'Confirmed fit and fixed trump: use support points.'
+      : 'Trump is not fixed: use high-card points.'
+  };
+}
+
+/**
  * Classify the auction module from the V14 trigger rules.
  * Perspective is the partnership containing perspectiveSeat.
  * This only classifies the state; it does not interpret calls or choose a bid.
@@ -220,4 +254,4 @@ function classifyAuctionMode(auction, perspectiveSeat) {
   return { mode: 'UNRESOLVED', openingSeat: opening.seat, reason: 'Opponents opened; our side has not acted yet.' };
 }
 
-module.exports = { decide, validateAuction, isBalanced, assessStrong2CInterference, classifyAuctionMode };
+module.exports = { decide, validateAuction, isBalanced, assessStrong2CInterference, assessFitAndPointType, classifyAuctionMode };
