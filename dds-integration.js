@@ -45,9 +45,13 @@ function textContract(level,strain){return level+NAMES[strain]}
 function index(strain,declarer){return STRAINS.indexOf(strain)*4+["N","E","S","W"].indexOf(declarer)}
 function evaluate(table,vul){
  var candidates=[];
- ["N","S"].forEach(function(declarer){STRAINS.forEach(function(strain){var tricks=table[index(strain,declarer)];for(var level=1;level<=7;level++){var sc=score(level,strain,tricks,0,vul);candidates.push({level,strain,declarer,tricks,score:sc,contract:textContract(level,strain)})}})});
- candidates.push({level:0,strain:null,declarer:null,tricks:0,score:0,contract:"Pass"});candidates.sort((a,b)=>b.score-a.score||b.tricks-a.tricks||a.level-b.level);
- return {best:candidates[0],candidates,table};
+ ["N","S"].forEach(function(declarer){STRAINS.forEach(function(strain){var tricks=table[index(strain,declarer)];for(var level=1;level<=7;level++){var sc=score(level,strain,tricks,0,vul);candidates.push({level,strain,declarer,tricks,score:sc,contract:textContract(level,strain),makeable:tricks>=level+6})}})});
+ candidates.push({level:0,strain:null,declarer:null,tricks:0,score:0,contract:"Pass",makeable:true});
+ // Show the highest makeable contract, not the contract with the best duplicate score.
+ // E.g. 10 tricks in NT means 4NT is the ceiling, even when 3NT scores equally or better.
+ var makeable=candidates.filter(function(c){return c.makeable&&c.level>0});
+ makeable.sort(function(a,b){return b.level-a.level||b.tricks-a.tricks||(a.strain==="N"?-1:b.strain==="N"?1:STRAINS.indexOf(a.strain)-STRAINS.indexOf(b.strain))||(a.declarer==="N"?-1:1)});
+ return {best:makeable[0]||candidates[candidates.length-1],candidates,table};
 }
 function currentContract(st,table,vulNS,vulEW){
  var auc=window.Rattning.validateAuction(st);if(!auc.contract)return null;
