@@ -54,10 +54,10 @@ test('balanced 15–17 HP opens 1NT even with a five-card major', () => {
   assert.equal(result.ruleId, 'OSTORD-OPEN-1NT-15-17');
 });
 
-test('balanced 14 HP is not assigned the 1NT opening rule', () => {
+test('balanced 14 HP opens naturally under the 12–19 HP one-level rule', () => {
   const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:14,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
-  assert.equal(result.status, 'UNDEFINED');
-  assert.equal(result.call, null);
+  assert.equal(result.status, 'BID');
+  assert.equal(result.call, '1S');
 });
 
 test('balanced 20–21 HP opens 2NT', () => {
@@ -152,7 +152,7 @@ test('missing honor data does not silently qualify a six-card preempt', () => {
 });
 
 test('club-diamond four-card tie requires comparison data', () => {
-  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:3,H:3,D:4,C:3}} });
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:3,H:2,D:4,C:4}} });
   assert.equal(result.status, 'UNDEFINED');
   assert.equal(result.ruleId, 'OSTORD-OPEN-4-4-CLUB-DIAMOND-TIE-INCOMPLETE');
 });
