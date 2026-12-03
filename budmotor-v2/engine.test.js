@@ -103,6 +103,15 @@ test('v2: balanced 15–17 HP opens 1NT', () => {
   }
 });
 
+test('v2: balanced 5-3-3-2 with a five-card major still opens 1NT at 15–17 HP', () => {
+  assert.equal(decide(state(16, { C: 2, D: 3, H: 5, S: 3 })).call, '1N');
+});
+
+test('v2: balanced 20–21 HP opens 2NT; adjacent values remain unassigned', () => {
+  for (const hp of [20, 21]) assert.equal(decide(state(hp, { C: 3, D: 3, H: 3, S: 4 })).call, '2N');
+  for (const hp of [19, 22]) assert.equal(decide(state(hp, { C: 3, D: 3, H: 3, S: 4 })).status, 'UNDEFINED');
+});
+
 test('v2: balanced 14 HP is not assigned 1NT', () => {
   const result = decide(state(14, { C: 3, D: 3, H: 3, S: 4 }));
   assert.equal(result.status, 'UNDEFINED');
