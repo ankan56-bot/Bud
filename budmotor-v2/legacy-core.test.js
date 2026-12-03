@@ -22,6 +22,6 @@ test('v2 baseline: copied engine validates a legal completed pass-out', () => {
 });
 
 test('v2 baseline: copied hand evaluator counts high-card points', () => {
-  const hand = legacy.H(['SA', 'SK', 'SQ', 'HA', 'HK', 'DQ', 'CJ', 'C2', 'D3', 'D4', 'D5', 'H2', 'S2']);
+  const hand = legacy.H(['S14', 'S13', 'S12', 'H14', 'H13', 'D12', 'C11', 'C2', 'D3', 'D4', 'D5', 'H2', 'S2']);
   assert.equal(hand.hp, 4 + 3 + 2 + 4 + 3 + 2 + 1);
 });
