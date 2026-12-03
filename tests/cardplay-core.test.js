@@ -7,6 +7,16 @@ const deck = suits.flatMap(s => [...ranks].map(r => s + r));
 const hands = { N: [], E: [], S: [], W: [] };
 deck.forEach((card, i) => hands[["N", "E", "S", "W"][i % 4]].push(card));
 
+// Bud's existing deal generator emits numeric ranks 2–14, not face letters.
+const numericDeck = suits.flatMap(s => Array.from({ length: 13 }, (_, i) => s + (i + 2)));
+const numericHands = { N: [], E: [], S: [], W: [] };
+numericDeck.forEach((card, i) => numericHands[["N", "E", "S", "W"][i % 4]].push(card));
+assert.equal(Play.createPlaySession({ hands: numericHands, declarer: "S", contract: { level: 1, trump: "N" } }).turn, "W");
+assert.throws(() => Play.createPlaySession({
+  hands: { N: ["SA", ...numericHands.N.slice(1)], E: numericHands.E, S: numericHands.S, W: numericHands.W },
+  declarer: "S", contract: { level: 1, trump: "N" }
+}), /52 unika/);
+
 let state = Play.createPlaySession({ hands, declarer: "S", contract: { level: 4, trump: "H" } });
 assert.equal(state.turn, "W");
 assert.deepEqual(Object.keys(Play.viewForSeat(state, "N").visibleHands).sort(), ["N"]);
