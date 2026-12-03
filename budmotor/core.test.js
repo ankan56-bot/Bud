@@ -1,0 +1,48 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { validateAuction, selectModule, rank } = require('./core');
+const { decide } = require('./engine');
+
+test('contract ranking follows level then C-D-H-S-NT', () => {
+  assert.ok(rank('1D') > rank('1C'));
+  assert.ok(rank('1H') > rank('1D'));
+  assert.ok(rank('1S') > rank('1H'));
+  assert.ok(rank('1N') > rank('1S'));
+  assert.ok(rank('2C') > rank('1N'));
+});
+
+test('passes close an unbid auction after four passes', () => {
+  const result = validateAuction({ dealer: 'N', calls: ['N','E','S','W'].map(seat => ({ seat, call: 'P' })) });
+  assert.equal(result.valid, true);
+  assert.equal(result.ended, true);
+});
+
+test('three passes close an auction after a contract', () => {
+  const result = validateAuction({ dealer: 'N', calls: [
+    {seat:'N',call:'1H'},{seat:'E',call:'P'},{seat:'S',call:'P'},{seat:'W',call:'P'}
+  ]});
+  assert.equal(result.valid, true);
+  assert.equal(result.ended, true);
+  assert.equal(result.contract, '1H');
+});
+
+test('detects an illegal lower contract bid', () => {
+  const result = validateAuction({ dealer: 'N', calls: [
+    {seat:'N',call:'1H'},{seat:'E',call:'1D'}
+  ]});
+  assert.equal(result.valid, false);
+  assert.equal(result.errors[0].code, 'BID_NOT_HIGHER');
+});
+
+test('module switch: our opening plus opponent action activates STÖRD', () => {
+  assert.equal(selectModule({ dealer:'N', calls:[
+    {seat:'N',call:'1H'},{seat:'E',call:'1S'}
+  ]}), 'STORD');
+});
+
+test('unmigrated rule returns explicit UNDEFINED, never an invented bid', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:15,lengths:{S:4,H:4,D:3,C:2},balanced:true,holds:{}} });
+  assert.equal(result.status, 'UNDEFINED');
+  assert.equal(result.call, null);
+});
