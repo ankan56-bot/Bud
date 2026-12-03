@@ -119,7 +119,10 @@ function decide(state) {
     return decision('BID', '2C', 'OSTORD-OPEN-STRONG-2C', 'OSTÖRD v14: 2C is the strong opening for 22+ balanced or 20+ unbalanced/semi-balanced hands.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
   }
 
-  const preempt = preemptDecision(hand, hp);\n  if (preempt) return preempt;\n\n  // Natural one-level opening: 12–19 HP; 11 only in fourth seat after three passes.
+  const preempt = preemptDecision(hand, hp);
+  if (preempt) return preempt;
+
+  // Natural one-level opening: 12–19 HP; 11 only in fourth seat after three passes.
   const allowed11 = hp === 11 && isFourthAfterThreePasses(state.auction || {});
   if ((hp >= 12 && hp <= 19) || allowed11) {
     const suit = chooseLongest(hand);
