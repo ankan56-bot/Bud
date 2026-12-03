@@ -19,15 +19,19 @@ assert.throws(() => Play.createPlaySession({
 
 let state = Play.createPlaySession({ hands, declarer: "S", contract: { level: 4, trump: "H" } });
 assert.equal(state.turn, "W");
-assert.deepEqual(Object.keys(Play.viewForSeat(state, "N").visibleHands).sort(), ["N"]);
+assert.equal(state.dummy, "N");
+assert.deepEqual(Object.keys(Play.viewForSeat(state, "S").visibleHands).sort(), ["S"]);
 assert.throws(() => Play.playCard(state, "N", state.hands.N[0]), /tur/);
 
 // Opening lead exposes dummy, but never the other defender's hand.
 state = Play.playCard(state, "W", Play.legalCards(state, "W")[0]);
-const nView = Play.viewForSeat(state, "N");
-assert.deepEqual(Object.keys(nView.visibleHands).sort(), ["N", "E"]);
-assert.equal(nView.visibleHands.W, undefined);
-assert.equal(nView.visibleHands.S, undefined);
+const declarerView = Play.viewForSeat(state, "S");
+assert.deepEqual(Object.keys(declarerView.visibleHands).sort(), ["N", "S"]);
+assert.equal(declarerView.visibleHands.E, undefined);
+assert.equal(declarerView.visibleHands.W, undefined);
+const defenderView = Play.viewForSeat(state, "E");
+assert.deepEqual(Object.keys(defenderView.visibleHands).sort(), ["E", "N"]);
+assert.equal(defenderView.visibleHands.W, undefined);
 
 // Complete all 13 tricks using only legal choices; every card is played exactly once.
 const played = [];
