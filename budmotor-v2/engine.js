@@ -98,12 +98,15 @@ function decide(state) {
   const hp = state.hand.hp;
   if (!Number.isFinite(hp) || hp < 0 || hp > 37) return result('INVALID_HAND', null, null, 'HP must be a number from 0 to 37.');
 
-  // First explicit v2 rule: balanced 15–17 HP opens 1NT.
+  // Explicit opening rules: 1NT 15–17 has priority; balanced 20–21 opens 2NT.
   if (state.auction.calls.length === 0) {
     const balanced = isBalanced(state.hand.lengths);
     if (balanced === null) return result('UNDEFINED', null, 'V2_OPENING_SHAPE_MISSING', 'Exact four-suit shape is required; no shape is inferred.');
     if (balanced && hp >= 15 && hp <= 17) {
-      return result('BID', '1N', 'NS_OPEN_1NT_15_17_BALANCED', 'Balanced 15–17 HP opens 1NT.');
+      return result('BID', '1N', 'NS_OPEN_1NT_15_17_BALANCED', 'Balanced 15–17 HP opens 1NT, including a balanced 5-card major shape.');
+    }
+    if (balanced && hp >= 20 && hp <= 21) {
+      return result('BID', '2N', 'NS_OPEN_2NT_20_21_BALANCED', 'Balanced 20–21 HP opens 2NT.');
     }
   }
 
