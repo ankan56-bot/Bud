@@ -2,11 +2,45 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decide, validateAuction, isBalanced } = require('./engine');
+const { decide, validateAuction, isBalanced, assessStrong2CInterference } = require('./engine');
 
 const state = (hp, lengths) => ({
   auction: { dealer: 'N', calls: [] },
   hand: { seat: 'N', hp, lengths }
+});
+
+
+const competitive2C = (hp, lengths, ruleFacts = {}) => ({
+  auction: { dealer: 'N', calls: [{ seat: 'N', call: '2C' }, { seat: 'E', call: '2D' }] },
+  hand: { seat: 'S', hp, lengths },
+  ruleFacts
+});
+
+test('V14 strong 2C interference: pass requires 0–4 HP and no ace', () => {
+  assert.equal(assessStrong2CInterference(competitive2C(4, { C: 3, D: 3, H: 3, S: 4 }, { aces: 0 }), 'P').status, 'ALLOWED');
+  assert.equal(assessStrong2CInterference(competitive2C(5, { C: 3, D: 3, H: 3, S: 4 }, { aces: 0 }), 'P').status, 'REJECTED');
+  assert.equal(assessStrong2CInterference(competitive2C(3, { C: 3, D: 3, H: 3, S: 4 }), 'P').status, 'UNDEFINED');
+});
+
+test('V14 strong 2C interference: double is explicitly penalty, not takeout', () => {
+  const result = assessStrong2CInterference(competitive2C(8, { C: 3, D: 3, H: 3, S: 4 }), 'X');
+  assert.equal(result.status, 'ALLOWED');
+  assert.equal(result.meaning, 'PENALTY');
+});
+
+test('V14 strong 2C interference: source and automatic suit-length minima stay distinct', () => {
+  const hand = { C: 2, D: 2, H: 6, S: 3 };
+  assert.equal(assessStrong2CInterference(competitive2C(7, hand, { lengthThreshold: 'source' }), '2H').status, 'ALLOWED');
+  assert.equal(assessStrong2CInterference(competitive2C(7, hand, { lengthThreshold: 'automatic' }), '2H').status, 'ALLOWED');
+  assert.equal(assessStrong2CInterference(competitive2C(7, { C: 3, D: 3, H: 5, S: 2 }, { lengthThreshold: 'automatic' }), '2H').status, 'REJECTED');
+  assert.equal(assessStrong2CInterference(competitive2C(7, { C: 3, D: 3, H: 5, S: 2 }), '2H').status, 'UNDEFINED');
+});
+
+test('V14 strong 2C interference: 2NT needs balanced shape, 5+ HP and stopper fact', () => {
+  const balanced = { C: 3, D: 3, H: 3, S: 4 };
+  assert.equal(assessStrong2CInterference(competitive2C(5, balanced, { stopperInInterferenceSuit: true }), '2N').status, 'ALLOWED');
+  assert.equal(assessStrong2CInterference(competitive2C(5, balanced), '2N').status, 'UNDEFINED');
+  assert.equal(assessStrong2CInterference(competitive2C(4, balanced, { stopperInInterferenceSuit: true }), '2N').status, 'REJECTED');
 });
 
 test('v2: balanced 15–17 HP opens 1NT', () => {
