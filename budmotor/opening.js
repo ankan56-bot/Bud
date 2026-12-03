@@ -82,10 +82,11 @@ function decide(state) {
       ? 'OSTÖRD v14: 11 HP opens in fourth hand after three passes.'
       : 'OSTÖRD v14: open 1 in the selected longest suit with 12–19 HP and at least four cards.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit});
   }
-  if (hp < 11 || (hp === 11 && !allowed11)) {
-    return decision('PASS', 'P', 'OSTORD-OPEN-PASS-BELOW-OPENING', hp === 11
-      ? 'OSTÖRD v14: 11 HP outside fourth hand after three passes is not auto-opened.'
-      : 'No opening threshold is met; pass.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
+  if (hp < 11) {
+    return decision('PASS', 'P', 'OSTORD-OPEN-PASS-BELOW-11', 'No opening threshold is met; pass.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
+  }
+  if (hp === 11 && !allowed11) {
+    return decision('UNDEFINED', null, 'OSTORD-OPEN-11-OTHER-SEAT', 'OSTÖRD v14 marks 11 HP outside fourth hand after three passes for manual correction; the automatic opening rule is not specified here.', {module:'OPENING',sourceStatus:'SOURCE_GAP'});
   }
   return decision('UNDEFINED', null, 'OSTORD-OPEN-SPARES-PENDING', 'The source does not establish an automatic opening for this exact hand; no rule is inferred.', {module:'OPENING'});
 }
