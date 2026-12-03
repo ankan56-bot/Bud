@@ -5,7 +5,9 @@
     "date": "2026-11-21",
     "authorityNote": "V14 states that the lathund is a reference/check, not automatically higher priority than prior user decisions. Do not invent missing conventions."
   },
-  "protectedModules": ["OSTÖRD"],
+  "protectedModules": [
+    "OSTÖRD"
+  ],
   "moduleSeparation": {
     "STORD": "Our side opened; opponents subsequently act.",
     "MOTHAND": "Opponents opened; our side acts.",
@@ -54,7 +56,12 @@
         "passAfterInterference": "Sequence-specific; do not assume the state resets"
       },
       "implementation": "State classification only; no call interpretation",
-      "tests": ["mode-ostord", "mode-stord", "mode-mothand", "mode-unresolved"]
+      "tests": [
+        "mode-ostord",
+        "mode-stord",
+        "mode-mothand",
+        "mode-unresolved"
+      ]
     },
     {
       "id": "V14_FIT_AND_POINT_TYPES",
@@ -66,8 +73,13 @@
         "shortnessEP": "Void +3, singleton +2, doubleton +1",
         "trumpLengthEP": "9 trumps +1; 10 +2; 11–13 +3 is explicitly flagged as conflicting and must not be locked without latest user decision"
       },
-      "implementation": "Not yet implemented in STORD v2",
-      "tests": []
+      "implementation": "Implemented fit-confirmation and HP/STP gate only; does not calculate support-point totals or unresolved 11+ trump-length adjustment.",
+      "tests": [
+        "fit-7-vs-8-trumps",
+        "fit-not-fixed-uses-HP",
+        "fit-fixed-uses-STP",
+        "fit-invalid-shape"
+      ]
     },
     {
       "id": "V14_STORD_GAME_SLAM_THRESHOLDS",
