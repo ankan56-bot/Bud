@@ -150,3 +150,14 @@ test('missing honor data does not silently qualify a six-card preempt', () => {
   assert.equal(result.status, 'UNDEFINED');
   assert.equal(result.ruleId, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING');
 });
+
+test('club-diamond four-card tie requires comparison data', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:3,H:3,D:4,C:3},balanced:false} });
+  assert.equal(result.status, 'UNDEFINED');
+  assert.equal(result.ruleId, 'OSTORD-OPEN-4-4-CLUB-DIAMOND-TIE-INCOMPLETE');
+});
+
+test('club-diamond tie uses explicit final club tie-break when all comparison data matches', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:3,H:3,D:4,C:3},balanced:false,suitHp:{C:4,D:4},honors:{C:['A'],D:['A']}} });
+  assert.equal(result.call, '1C');
+});
