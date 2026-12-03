@@ -123,3 +123,30 @@ test('below 11 HP passes', () => {
   assert.equal(result.status, 'PASS');
   assert.equal(result.call, 'P');
 });
+
+test('6–10 HP with eight-card suit preempts at four', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:8,lengths:{S:8,H:2,D:2,C:1},balanced:false} });
+  assert.equal(result.call, '4S');
+  assert.equal(result.ruleId, 'OSTORD-OPEN-PREEMPT-4');
+});
+
+test('6–10 HP with seven-card suit and two top honors preempts at three', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:8,lengths:{S:7,H:2,D:2,C:2},balanced:false,honors:{S:['A','Q']}} });
+  assert.equal(result.call, '3S');
+});
+
+test('six-card major preempt requires no four-card unbid major', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:8,lengths:{S:6,H:3,D:2,C:2},balanced:false,honors:{S:['A','Q']}} });
+  assert.equal(result.call, '2S');
+});
+
+test('six-card spade preempt is blocked by four-card unbid hearts', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:8,lengths:{S:6,H:4,D:2,C:1},balanced:false,honors:{S:['A','Q']}} });
+  assert.notEqual(result.call, '2S');
+});
+
+test('missing honor data does not silently qualify a six-card preempt', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:8,lengths:{S:6,H:3,D:2,C:2},balanced:false} });
+  assert.equal(result.status, 'UNDEFINED');
+  assert.equal(result.ruleId, 'OSTORD-OPEN-PREEMPT-HONORS-MISSING');
+});
