@@ -18,10 +18,7 @@ A byte-for-byte copy of the stable engine now lives in `legacy-core.js` as the
 independent v2 baseline. Its API is covered by smoke tests. The original
 `rattningsmotor.js` is untouched.
 
-`engine.js` remains a small decision-interface scaffold; it is not yet the full
-replacement. Next, the baseline will be wrapped behind the v2 API and tested
-against the stable engine before any rule changes are made. The authoritative
-Nordisk Standard documents remain the rule source for all subsequent extensions.
+`engine.js` now includes a narrowly scoped assessment function for the V14 strong-2C response after immediate opponent interference. It assesses a proposed call rather than choosing a bid, because the recovered source does not contain a complete priority/position table. The implementation keeps the source 5-card suit minimum distinct from the automatic 6-card minimum, and requires explicit ace/stopper facts where needed. It does not yet model opener continuations or later competitive positions. The original motor remains untouched.
 
 ## Test
 
