@@ -6,8 +6,14 @@ const SUIT_BID = { C: '1C', D: '1D', H: '1H', S: '1S' };
 const HONOR_ORDER = ['A', 'K', 'Q', 'J'];
 
 function validLengths(lengths) {
-  return lengths && SUIT_ORDER.concat('N').slice(0, 4).every(s => Number.isInteger(lengths[s]) && lengths[s] >= 0)
+  return lengths && SUIT_ORDER.every(s => Number.isInteger(lengths[s]) && lengths[s] >= 0 && lengths[s] <= 13)
     && SUIT_ORDER.reduce((sum, s) => sum + lengths[s], 0) === 13;
+}
+function classifyShape(lengths) {
+  const shape = SUIT_ORDER.map(s => lengths[s]).sort((a,b) => b-a).join('-');
+  if (['4-3-3-3','4-4-3-2','5-3-3-2'].includes(shape)) return 'BALANCED';
+  if (['5-4-2-2','6-3-2-2'].includes(shape)) return 'SEMIBALANCED';
+  return 'UNBALANCED';
 }
 function isFourthAfterThreePasses(auction) {
   const calls = auction.calls || [];
@@ -53,12 +59,16 @@ function chooseLongest(hand) {
 function decide(state) {
   const hand = state.hand || {};
   const hp = hand.hp;
-  const balanced = hand.balanced === true;
+  const shapeClass = validLengths(hand.lengths) ? classifyShape(hand.lengths) : null;
+  const balanced = shapeClass === 'BALANCED';
   if (!Number.isFinite(hp) || hp < 0 || hp > 37) {
     return decision('INVALID_HAND', null, 'OPENING_HP_INVALID', 'Hand must contain a numeric HP total from 0 to 37.');
   }
   if (!validLengths(hand.lengths)) {
     return decision('UNDEFINED', null, 'OPENING_SHAPE_REQUIRED', 'Opening selection requires four suit lengths totaling 13; no shape is inferred.');
+  }
+  if (typeof hand.balanced === 'boolean' && hand.balanced !== balanced) {
+    return decision('INVALID_HAND', null, 'OPENING_SHAPE_CONFLICT', 'The supplied balanced flag conflicts with the exact shape definitions in the rulebook.', { shapeClass });
   }
 
   // Priority 1: 1NT overrides a five-card major.
@@ -70,7 +80,7 @@ function decide(state) {
     return decision('BID', '2N', 'OSTORD-OPEN-2NT-20-21', 'OSTÖRD v14: strictly balanced 20–21 HP opens 2NT.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
   }
   // Priority 3: strong 2C.
-  if ((balanced && hp >= 22) || (!balanced && hp >= 20)) {
+  if ((balanced && hp >= 22) || (shapeClass !== 'BALANCED' && hp >= 20)) {
     return decision('BID', '2C', 'OSTORD-OPEN-STRONG-2C', 'OSTÖRD v14: 2C is the strong opening for 22+ balanced or 20+ unbalanced/semi-balanced hands.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
   }
 
