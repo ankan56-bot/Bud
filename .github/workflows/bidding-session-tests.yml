@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "work/cardplay-core"
     paths:
       - "budgivning-session.js"
       - "tests/**"
@@ -27,8 +28,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run bidding session and trainer integration tests
-        run: node --test tests/budgivning-session.test.js tests/trainer-script.test.js
+      - name: Run bidding session, trainer integration, and card-play core tests
+        run: |
+          node --test tests/budgivning-session.test.js tests/trainer-script.test.js
+          node tests/cardplay-core.test.js
       - name: Run bidding engine regression suite
         run: |
           node tests/reverse-hps.test.js
