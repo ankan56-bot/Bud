@@ -173,6 +173,9 @@ button:disabled{opacity:.3;cursor:default}
 <script src="rattningsmotor.js"></script>
 <script src="dds-integration.js"></script>
 <script src="analysmotor.js"></script>
+<script src="cardplay-core.js"></script>
+<script src="cardplay-adapter.js"></script>
+<script src="cardplay-controller.js"></script>
 <script>
 (function(){
 var SU=['C','D','H','S','N'],SYM={C:'♣',D:'♦',H:'♥',S:'♠',N:'NT'},RK={14:'E',13:'K',12:'D',11:'Kn',10:'T'};
@@ -662,16 +665,38 @@ function isFreshRoomAction(event,now){var t=event&&Number(event.time);if(!isFini
 function isNewerRoomState(event,lastTime){var t=event&&Number(event.time);return isFinite(t)&&t>0&&t*1000>=Number(lastTime||0)}
 function sameRoomState(a,b){try{return JSON.stringify(a)===JSON.stringify(b)}catch(e){return false}}
 function roomActionState(st){return st&&st.hands?pack(st):{menu:true,no:(st&&st.no)||0}}
-function executeRoomAction(action,data,actor){if(action==='call'){var who=data&&data.seat,call=data&&data.call,owners=roomSeatOwners();if(!state||!state.hands||!who||!call||turn(state)!==who||isBot(who,state)||owners[who]!==actor||!legal(state,call,who))return;var next=state.bids.concat([{s:who,c:call}]);save({id:state.id,seed:state.seed,no:state.no,mode:state.mode,focus:state.focus,hands:state.hands,dealer:state.dealer,humanSeats:state.humanSeats||['N','S'],bids:next,review:null,rep:state.rep||0});return}if(action==='theme'){modeSel=data&&data.mode==='ostord'?'ostord':'stord';focusSel=data&&data.focus||'alla';save({menu:true,no:state&&state.no||0,mode:modeSel,focus:focusSel});return}if(action==='start'){if(!roomReady()||state&&state.hands&&!ended(state))return;var hs=humanSeatsForNewDeal(),no=state&&state.no?state.no+1:1;playerMode=hs.length===1?'solo':'partner';save(newDeal(no,modeSel,focusSel,newSeed(),hs));return}if(!state||!state.hands)return;if(action==='next'&&ended(state)){if(roomConfig.count&&!roomReady())return;save(newDeal(state.no+1,state.mode,state.focus,newSeed(),roomConfig.count?roomHumanSeats():(state.humanSeats||['N','S'])));return}if(action==='replay'&&ended(state)){if(roomConfig.count&&!roomReady())return;var again=replay(state);if(roomConfig.count)again.humanSeats=roomHumanSeats();save(again);return}if(action==='menu'){clr();save({menu:true,no:state.no,mode:state.mode,focus:state.focus});return}if(action==='undo'&&state&&state.hands){var i;for(i=state.bids.length-1;i>=0;i--)if(!isBot(state.bids[i].s,state))break;if(i>=0)save({id:state.id,seed:state.seed,no:state.no,mode:state.mode,focus:state.focus,hands:state.hands,dealer:state.dealer,humanSeats:state.humanSeats||['N','S'],bids:state.bids.slice(0,i),review:null,rep:state.rep||0});return}}
+function executeRoomAction(action,data,actor){if(action==='play'){var who=data&&data.seat,card=data&&data.card,owners=roomSeatOwners(),g=playGame(state);if(!g||!who||!card||g.session.turn!==who)return;var declaring=g.session.declarer,controller=(who===g.session.dummy?declaring:who);if(isBot(controller,state)||owners[controller]!==actor)return;try{var ng=window.BudPlayController.play(g,who,card),next=Object.assign({},state,{played:ng.history.map(function(p){return p.seat+'|'+p.card})});save(next)}catch(e){}return}if(action==='call'){var who=data&&data.seat,call=data&&data.call,owners=roomSeatOwners();if(!state||!state.hands||!who||!call||turn(state)!==who||isBot(who,state)||owners[who]!==actor||!legal(state,call,who))return;var next=state.bids.concat([{s:who,c:call}]);save({id:state.id,seed:state.seed,no:state.no,mode:state.mode,focus:state.focus,hands:state.hands,dealer:state.dealer,humanSeats:state.humanSeats||['N','S'],bids:next,review:null,rep:state.rep||0});return}if(action==='theme'){modeSel=data&&data.mode==='ostord'?'ostord':'stord';focusSel=data&&data.focus||'alla';save({menu:true,no:state&&state.no||0,mode:modeSel,focus:focusSel});return}if(action==='start'){if(!roomReady()||state&&state.hands&&!ended(state))return;var hs=humanSeatsForNewDeal(),no=state&&state.no?state.no+1:1;playerMode=hs.length===1?'solo':'partner';save(newDeal(no,modeSel,focusSel,newSeed(),hs));return}if(!state||!state.hands)return;if(action==='next'&&ended(state)){if(roomConfig.count&&!roomReady())return;save(newDeal(state.no+1,state.mode,state.focus,newSeed(),roomConfig.count?roomHumanSeats():(state.humanSeats||['N','S'])));return}if(action==='replay'&&ended(state)){if(roomConfig.count&&!roomReady())return;var again=replay(state);if(roomConfig.count)again.humanSeats=roomHumanSeats();save(again);return}if(action==='menu'){clr();save({menu:true,no:state.no,mode:state.mode,focus:state.focus});return}if(action==='undo'&&state&&state.hands){var i;for(i=state.bids.length-1;i>=0;i--)if(!isBot(state.bids[i].s,state))break;if(i>=0)save({id:state.id,seed:state.seed,no:state.no,mode:state.mode,focus:state.focus,hands:state.hands,dealer:state.dealer,humanSeats:state.humanSeats||['N','S'],bids:state.bids.slice(0,i),review:null,rep:state.rep||0});return}}
 function requestRoomAction(action,data){if(!roomConfig.count)return;var req=playerId+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);if(roomCoordinator()===playerId){executeRoomAction(action,data,playerId);return}sendRoom({type:'room-action',from:playerId,action:action,data:data||null,request:req,baseState:roomActionState(state)})}
+function playPanelHtml(st,me,g){
+  var s=g.session,owner=s.turn===s.dummy?s.declarer:s.turn;
+  var can=owner===me||(seat==='X'&&(owner==='N'||owner==='S'));
+  var h='<div class="card"><p class="status">Kortspel · '+s.contract.level+s.trump+'</p><p class="mu">Spelförare: '+NAME[s.declarer]+' · Blindeman: '+NAME[s.dummy]+' · Stick '+(s.tricks.length+1)+'/13</p>';
+  h+='<p class="mu">På tur: '+NAME[s.turn]+'</p><div class="ops">';
+  s.currentTrick.forEach(function(p){h+='<span class="chip">'+NAME[p.seat]+' '+esc(p.card)+'</span>'});
+  h+='</div>';
+  function handButtons(who,label){
+    var cards=s.hands[who]||[];
+    h+='<p class="status">'+label+(who===s.turn&&can?' · välj kort':'')+'</p><div class="ops">';
+    cards.forEach(function(card){var enabled=can&&s.turn===who&&window.BudPlay.legalCards(s,who).indexOf(card)>=0;h+='<button data-seat="'+who+'" data-play-card="'+card+'" '+(enabled?'':'disabled')+'>'+esc(card)+'</button>'});
+    h+='</div>';
+  }
+  if(s.openingLeadMade)handButtons(s.dummy,'Blindeman');
+  handButtons(me,'Din hand');
+  h+='</div>';return h;
+}
+function playConfig(st){return {id:st.id,hands:st.hands,bids:st.bids};}
+function playGame(st){if(!st||!st.hands||!ended(st)||!window.BudPlayController)return null;try{return window.BudPlayController.restore(playConfig(st),st.played||[])}catch(e){return null}}
+function playComplete(st){var g=playGame(st);return !g||g.session.status==="complete"}
 function pack(st){
   if(!st||!st.hands)return {menu:true,no:(st&&st.no)||0,mode:modeSel,focus:focusSel,playerMode:playerMode};
-  return {no:st.no,seed:st.seed,mode:st.mode,focus:st.focus,rep:st.rep||0,playerMode:(st.humanSeats||['N','S']).length===1?'solo':'partner',humanSeats:st.humanSeats||['N','S'],h:st.bids.filter(function(b){return !isBot(b.s,st)}).map(function(b){return b.s+b.c})};
+  return {no:st.no,seed:st.seed,mode:st.mode,focus:st.focus,rep:st.rep||0,playerMode:(st.humanSeats||['N','S']).length===1?'solo':'partner',humanSeats:st.humanSeats||['N','S'],h:st.bids.filter(function(b){return !isBot(b.s,st)}).map(function(b){return b.s+b.c}),p:st.played||[]};
 }
 function build(m){
   var st=newDeal(m.no,m.mode,m.focus,m.seed,m.humanSeats||['N','S']);st.rep=m.rep||0;
   advance(st);
   (m.h||[]).forEach(function(x){var s=x[0],c=x.slice(1);if(ended(st)||turn(st)!==s||!legal(st,c,s))return;st.bids.push({s:s,c:c});advance(st)});
+  st.played=[];
+  if(ended(st)&&window.BudPlayController&&window.BudPlayAdapter.contractFromAuction(st.bids)){(m.p||[]).forEach(function(x){var z=x.indexOf("|");if(z<1)return;var s=x.slice(0,z),card=x.slice(z+1);try{var g=playGame(st);if(g&&g.session.turn===s){st.played.push(x)}}catch(e){}})}
   return st;
 }
 function adopt(p){
@@ -710,7 +735,9 @@ function connect(){
 function scheduleBot(){
   if(botTimer){clearTimeout(botTimer);botTimer=null}
   var st=state;
-  if(roomSyncing||!st||!st.hands||ended(st)||!isBot(turn(st),st)||!isRoomBotCoordinator())return;
+  if(roomSyncing||!st||!st.hands||!isRoomBotCoordinator())return;
+  if(ended(st)){var g=playGame(st);if(!g||g.session.status==="complete"||!isBot(g.session.turn,st))return;botTimer=setTimeout(function(){botTimer=null;if(roomSyncing||state!==st||roomConfig.count&&roomCoordinator()!==playerId)return;var pg=playGame(st);if(!pg||!isBot(pg.session.turn,st))return;try{var ng=window.BudPlayController.botPlay(pg,pg.session.turn);save(Object.assign({},st,{played:ng.history.map(function(p){return p.seat+"|"+p.card})}))}catch(e){}},500);return}
+  if(!isBot(turn(st),st))return;
   botTimer=setTimeout(function(){
     botTimer=null;
     if(roomSyncing||state!==st||ended(st)||!isBot(turn(st),st)||roomConfig.count&&roomCoordinator()!==playerId)return;
@@ -722,6 +749,7 @@ function scheduleBot(){
 }
 function save(st){
   if(botTimer){clearTimeout(botTimer);botTimer=null}
+  if(st&&st.hands&&ended(st)&&window.BudPlayAdapter&&window.BudPlayAdapter.contractFromAuction(st.bids)&&!Array.isArray(st.played))st.played=[];
   state=st;rev++;render();send({v:rev,from:sender,st:pack(st)});
   scheduleBot();
 }
@@ -994,9 +1022,10 @@ function render(){
   function seatView(s){if((me==='E'||me==='W')&&s===me)return seatHtml(st,s,rel(s));return (s===me||(seat==='X'&&(s==='N'||s==='S')))?handBlock(st,s):seatHtml(st,s,rel(s))}
   function rel(s){return s===partner(me)?'Partner':''}
   var h='<header class="bar"><div class="brand"><b>♠</b>Budträning</div><div class="row"><span class="chip hi">Giv '+st.no+(st.rep?' · omspel':'')+'</span><span class="chip">'+(st.mode==='ostord'?'Ostörd':'Alla bjuder')+'</span>'+(st.focus&&st.focus!=='alla'?'<span class="chip">'+focLabel(st.focus)+'</span>':'')+'<span class="chip">'+(roomConfig.count?(seat==='X'?esc(seatOwnerName('N'))+' (Nord och Syd)':esc(seatOwnerName(me))+' ('+NAME[me]+')'):(seat==='X'?(playerName?esc(playerName)+' · N/S':'En enhet'):(playerName?esc(playerName)+' ('+NAME[me]+')':'Du är '+NAME[me])))+'</span><span class="chip">'+connLabel()+'</span></div><div class="row"><button id="sv" class="sm">'+'Rapportera giv'+'</button><button id="btb" class="sm">Byt bord</button><button id="md" class="sm">Byt tema</button><button id="sw" class="sm">Byt plats</button><button id="new-room" class="sm">Byt rum</button><button id="cpb" class="sm">Spelkod</button><button id="fsb" class="sm">Helskärm</button></div></header><main class="main">';
+  var game=end?playGame(st):null;
   var hbx=x.lb?'<div class="hb">'+fmt(x.lb)+(x.dbl===1?' <small>X</small>':x.dbl===2?' <small>XX</small>':'')+'</div><div class="hl">'+(end?'Slutkontrakt · ':'Högsta bud · ')+NAME[x.lbS]+'</div>':'<div class="hl">'+(end?'Alla passade':'Ingen har bjudit än')+'</div>';
   h+='<div class="board-column">';
-  if(end){
+  if(end&&playComplete(st)){
     function seatHand(seat,label){var p=handPoints(st.hands[seat]),display=roomConfig.count?seatOwnerName(seat)+' ('+label+')':label;return '<div class="hand-seat '+({N:'north',S:'south',E:'east',W:'west'}[seat])+'"><b>'+esc(display)+' ('+p.hp+' hp)</b>'+handHtml(st.hands[seat])+'</div>'}
     h+='<section class="table end">'+seatHand('N','Norr')+seatHand('W','Väst')+'<div class="center">'+hbx+'</div>'+seatHand('E','Öst')+seatHand('S','Syd')+'</section>';
     h+='<div id="dds-review" class="card dds-panel"><p class="status">Teoretiskt optimalt kontrakt</p><p class="mu">Väntar på DDS…</p></div>';
@@ -1005,6 +1034,7 @@ function render(){
   }
   h+='</div><aside class="side"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><p class="status" style="margin:0">Budgivning</p>'+(canUndo(st)?'<button id="undo" class="sm">Ångra mitt senaste bud</button>':'')+'</div><div class="ascroll">'+auctionHtml(st,end)+'</div></div>';
   if(end){
+    if(game&&game.session.status==='playing')h+=playPanelHtml(st,me,game);
     h+='<div class="card"><p class="status">'+contractText(st)+'</p>'+oppList(st)+'<div class="row" style="margin-top:12px"><button id="rp" '+(roomConfig.count&&!roomReady()?'disabled':'')+'>Spela om given</button><button id="nd" class="pri" '+(roomConfig.count&&!roomReady()?'disabled':'')+'>Ny giv</button></div>'+(roomConfig.count&&!roomReady()?'<p class="mu">Väntar på spelare innan nästa giv.</p>':'')+'</div>'+reviewHtml(st);
   }else if(mine){
     h+='<div class="card"><p class="status">'+(seat==='X'?NAME[me]+' bjuder':'Din tur att bjuda')+'</p><div class="lv">';
@@ -1035,6 +1065,7 @@ function render(){
   document.getElementById('btb').onclick=function(){if(roomConfig.count){requestRoomAction('menu');return}clr();setSel(st.mode||'stord',st.focus||'alla');save({menu:true,no:st.no})};
   var nr=document.getElementById('new-room');if(nr)nr.onclick=leaveRoomToStart;
   document.getElementById('sv').onclick=saveDeal;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-play-card]"),function(b){b.onclick=function(){var who=b.getAttribute("data-seat"),card=b.getAttribute("data-play-card");if(roomConfig.count){requestRoomAction("play",{seat:who,card:card});return}var g=playGame(state);if(!g||g.session.turn!==who)return;try{var ng=window.BudPlayController.play(g,who,card);save(Object.assign({},state,{played:ng.history.map(function(p){return p.seat+"|"+p.card})}))}catch(e){}}});
   var hb=document.getElementById('hpb');if(hb)hb.onclick=function(){showHp=!showHp;try{localStorage.setItem('bt_hp',showHp?'1':'0')}catch(e){}render()};
   var un=document.getElementById('undo');if(un)un.onclick=undoBid;
   var nd=document.getElementById('nd');if(nd)nd.onclick=function(){clr();if(roomConfig.count)requestRoomAction('next');else save(newDeal(st.no+1,st.mode,st.focus,newSeed(),st.humanSeats||['N','S']))};
