@@ -59,3 +59,28 @@ test('balanced 14 HP is not assigned the 1NT opening rule', () => {
   assert.equal(result.status, 'UNDEFINED');
   assert.equal(result.call, null);
 });
+
+test('balanced 20–21 HP opens 2NT', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:3,H:3,D:4,C:3},balanced:true,holds:{}} });
+  assert.equal(result.call, '2N');
+});
+
+test('22+ balanced opens strong 2C', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:22,lengths:{S:3,H:3,D:4,C:3},balanced:true,holds:{}} });
+  assert.equal(result.call, '2C');
+});
+
+test('20+ unbalanced opens strong 2C', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:5,H:4,D:2,C:2},balanced:false,holds:{}} });
+  assert.equal(result.call, '2C');
+});
+
+test('12–19 HP opens longest suit and 5-5 tie chooses higher suit', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:12,lengths:{S:5,H:5,D:2,C:1},balanced:false,holds:{}} });
+  assert.equal(result.call, '1S');
+});
+
+test('11 HP opens in fourth hand after three passes', () => {
+  const result = decide({ auction:{dealer:'N',calls:[{seat:'N',call:'P'},{seat:'E',call:'P'},{seat:'S',call:'P'}]}, hand:{seat:'W',hp:11,lengths:{S:4,H:4,D:3,C:2},balanced:false,holds:{}} });
+  assert.equal(result.call, '1H');
+});
