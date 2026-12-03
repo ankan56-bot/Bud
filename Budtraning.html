@@ -691,8 +691,8 @@ function playPanelHtml(st,me,g){
   h+='</div>';return h;
 }
 function playConfig(st){return {id:st.id,hands:st.hands,bids:st.bids};}
-function playGame(st){if(!st||!st.hands||!ended(st))return null;if(!window.BudPlayController||!window.BudPlayAdapter||!window.BudPlay)return null;try{window.__budPlayError='';return window.BudPlayController.restore(playConfig(st),st.played||[])}catch(e){window.__budPlayError=String(e&&e.message||e);return null}}
-function playComplete(st){var g=playGame(st);return !g||g.session.status==="complete"}
+function playGame(st){if(!st||!st.hands){window.__budPlayError='Givens händer saknas.';return null}if(!ended(st)){window.__budPlayError='Budgivningen är inte avslutad.';return null}if(!window.BudPlayController||!window.BudPlayAdapter||!window.BudPlay){window.__budPlayError='Kortspelsmodul saknas: kontrollera att kortspelsfilerna har laddats.';return null}try{window.__budPlayError='';var g=window.BudPlayController.restore(playConfig(st),st.played||[]);if(!g)window.__budPlayError='Kortspelsmotorn returnerade ingen spelsession.';return g}catch(e){window.__budPlayError=String(e&&e.message||e);return null}}
+function playComplete(st){var g=playGame(st);return !!g&&g.session.status==="complete"}
 function pack(st){
   if(!st||!st.hands)return {menu:true,no:(st&&st.no)||0,mode:modeSel,focus:focusSel,playerMode:playerMode};
   return {no:st.no,seed:st.seed,mode:st.mode,focus:st.focus,rep:st.rep||0,playerMode:(st.humanSeats||['N','S']).length===1?'solo':'partner',humanSeats:st.humanSeats||['N','S'],h:st.bids.filter(function(b){return !isBot(b.s,st)}).map(function(b){return b.s+b.c}),p:st.played||[]};
