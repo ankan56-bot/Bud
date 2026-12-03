@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "budgivning-session.js"
+      - "cardplay-core.js"
       - "tests/**"
       - "Budtraning.html"
       - ".github/workflows/bidding-session-tests.yml"
