@@ -681,8 +681,13 @@ function playPanelHtml(st,me,g){
     cards.forEach(function(card){var enabled=can&&s.turn===who&&window.BudPlay.legalCards(s,who).indexOf(card)>=0;h+='<button data-seat="'+who+'" data-play-card="'+card+'" '+(enabled?'':'disabled')+'>'+esc(cardLabel(card))+'</button>'});
     h+='</div>';
   }
-  if(s.openingLeadMade)handButtons(s.dummy,'Blindeman');
-  if(me!==s.dummy)handButtons(me,'Din hand');
+  if(seat==='X'){
+    handButtons('N','Nord');
+    handButtons('S','Syd');
+  }else{
+    if(s.openingLeadMade)handButtons(s.dummy,'Blindeman');
+    if(me!==s.dummy)handButtons(me,'Din hand');
+  }
   h+='</div>';return h;
 }
 function playConfig(st){return {id:st.id,hands:st.hands,bids:st.bids};}
