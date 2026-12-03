@@ -41,10 +41,10 @@ test('module switch: our opening plus opponent action activates STÖRD', () => {
   ]}), 'STORD');
 });
 
-test('unmigrated rule returns explicit UNDEFINED, never an invented bid', () => {
-  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:15,lengths:{S:4,H:4,D:3,C:2},balanced:true,holds:{}} });
-  assert.equal(result.status, 'UNDEFINED');
-  assert.equal(result.call, null);
+test('balanced 18 HP opens one of a tied four-card major, choosing hearts', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:18,lengths:{S:4,H:4,D:3,C:2},balanced:true,holds:{}} });
+  assert.equal(result.status, 'BID');
+  assert.equal(result.call, '1H');
 });
 
 test('balanced 15–17 HP opens 1NT even with a five-card major', () => {
@@ -81,7 +81,7 @@ test('12–19 HP opens longest suit and 5-5 tie chooses higher suit', () => {
 });
 
 test('11 HP opens in fourth hand after three passes', () => {
-  const result = decide({ auction:{dealer:'N',calls:[{seat:'N',call:'P'},{seat:'E',call:'P'},{seat:'S',call:'P'}]}, hand:{seat:'W',hp:11,lengths:{S:4,H:4,D:3,C:2},balanced:false,holds:{}} });
+  const result = decide({ auction:{dealer:'N',calls:[{seat:'N',call:'P'},{seat:'E',call:'P'},{seat:'S',call:'P'}]}, hand:{seat:'W',hp:11,lengths:{S:4,H:4,D:3,C:2},balanced:true,holds:{}} });
   assert.equal(result.call, '1H');
 });
 
