@@ -1,24 +1,92 @@
 'use strict';
 const { decision } = require('./core');
 
-/**
- * Source-backed opening slice from OSTÖRD v14:
- * balanced 15–17 HP opens 1NT with priority over a suit opening,
- * including when the hand has a five-card major.
- * Other opening families remain explicitly unmigrated.
- */
+const SUIT_ORDER = ['C', 'D', 'H', 'S'];
+const SUIT_BID = { C: '1C', D: '1D', H: '1H', S: '1S' };
+const HONOR_ORDER = ['A', 'K', 'Q', 'J'];
+
+function validLengths(lengths) {
+  return lengths && SUIT_ORDER.concat('N').slice(0, 4).every(s => Number.isInteger(lengths[s]) && lengths[s] >= 0)
+    && SUIT_ORDER.reduce((sum, s) => sum + lengths[s], 0) === 13;
+}
+function isFourthAfterThreePasses(auction) {
+  const calls = auction.calls || [];
+  return calls.length === 3 && calls.every(x => x.call === 'P');
+}
+function suitHp(hand, suit) {
+  const values = hand.honors && hand.honors[suit];
+  if (Array.isArray(values)) return values.reduce((n, v) => n + ({A:4,K:3,Q:2,J:1}[String(v).toUpperCase()] || 0), 0);
+  return Number.isFinite(hand.suitHp && hand.suitHp[suit]) ? hand.suitHp[suit] : null;
+}
+function honorVector(hand, suit) {
+  const values = hand.honors && hand.honors[suit];
+  if (Array.isArray(values)) return HONOR_ORDER.map(h => values.map(v => String(v).toUpperCase()).includes(h) ? 1 : 0);
+  return null;
+}
+function chooseLongest(hand) {
+  const lengths = hand.lengths;
+  const max = Math.max(...SUIT_ORDER.map(s => lengths[s]));
+  let tied = SUIT_ORDER.filter(s => lengths[s] === max);
+  if (max < 4) return null;
+  if (max === 4 && tied.length > 1) {
+    // Explicit 4-4-4-1 special rule: lowest four-card suit.
+    if ([3,3,3,4].some((n, i) => SUIT_ORDER.every((s,j) => lengths[s] === [3,3,3,4][j]))) {
+      return SUIT_ORDER.find(s => lengths[s] === 4);
+    }
+    if (tied.includes('H')) return 'H';
+    if (tied.includes('S')) return 'S';
+    if (tied.includes('C') && tied.includes('D')) {
+      const cHp = suitHp(hand, 'C'), dHp = suitHp(hand, 'D');
+      if (cHp !== null && dHp !== null && cHp !== dHp) return cHp > dHp ? 'C' : 'D';
+      const cHonors = honorVector(hand, 'C'), dHonors = honorVector(hand, 'D');
+      if (cHonors && dHonors) {
+        for (let i=0;i<4;i++) if (cHonors[i] !== dHonors[i]) return cHonors[i] > dHonors[i] ? 'C' : 'D';
+      }
+      return 'C';
+    }
+  }
+  // For equal 5-5 or 6-6 lengths, choose the higher-ranking suit.
+  return tied.sort((a,b) => SUIT_ORDER.indexOf(b)-SUIT_ORDER.indexOf(a))[0];
+}
+
+/** Opening priority tree migrated from the OSTÖRD v14 rulebook. */
 function decide(state) {
   const hand = state.hand || {};
-  if (Number.isFinite(hand.hp) && hand.balanced === true && hand.hp >= 15 && hand.hp <= 17) {
-    return decision('BID', '1N', 'OSTORD-OPEN-1NT-15-17', 'OSTÖRD v14: balanced 15–17 HP opens 1NT before a suit opening.', {
-      module: 'OSTORD',
-      evidence: { hp: hand.hp, balanced: true },
-      sourceStatus: 'SOURCE_RULE'
-    });
+  const hp = hand.hp;
+  const balanced = hand.balanced === true;
+  if (!Number.isFinite(hp) || hp < 0 || hp > 37) {
+    return decision('INVALID_HAND', null, 'OPENING_HP_INVALID', 'Hand must contain a numeric HP total from 0 to 37.');
   }
-  return decision('UNDEFINED', null, 'OSTORD-OPENING-FAMILY-PENDING', 'This opening hand does not match the migrated 1NT rule. Other opening families are not yet implemented; no bid is invented.', {
-    module: 'OPENING',
-    missing: ['remaining opening priority tree']
-  });
+  if (!validLengths(hand.lengths)) {
+    return decision('UNDEFINED', null, 'OPENING_SHAPE_REQUIRED', 'Opening selection requires four suit lengths totaling 13; no shape is inferred.');
+  }
+
+  // Priority 1: 1NT overrides a five-card major.
+  if (balanced && hp >= 15 && hp <= 17) {
+    return decision('BID', '1N', 'OSTORD-OPEN-1NT-15-17', 'OSTÖRD v14: balanced 15–17 HP opens 1NT before a suit opening, including with a five-card major.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
+  }
+  // Priority 2: strictly balanced 20–21 HP.
+  if (balanced && hp >= 20 && hp <= 21) {
+    return decision('BID', '2N', 'OSTORD-OPEN-2NT-20-21', 'OSTÖRD v14: strictly balanced 20–21 HP opens 2NT.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
+  }
+  // Priority 3: strong 2C.
+  if ((balanced && hp >= 22) || (!balanced && hp >= 20)) {
+    return decision('BID', '2C', 'OSTORD-OPEN-STRONG-2C', 'OSTÖRD v14: 2C is the strong opening for 22+ balanced or 20+ unbalanced/semi-balanced hands.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
+  }
+
+  // Natural one-level opening: 12–19 HP; 11 only in fourth seat after three passes.
+  const allowed11 = hp === 11 && isFourthAfterThreePasses(state.auction || {});
+  if ((hp >= 12 && hp <= 19) || allowed11) {
+    const suit = chooseLongest(hand);
+    if (suit) return decision('BID', SUIT_BID[suit], allowed11 ? 'OSTORD-OPEN-11-FOURTH' : 'OSTORD-OPEN-1-SUIT-12-19', allowed11
+      ? 'OSTÖRD v14: 11 HP opens in fourth hand after three passes.'
+      : 'OSTÖRD v14: open 1 in the selected longest suit with 12–19 HP and at least four cards.', {module:'OPENING',sourceStatus:'SOURCE_RULE',chosenSuit:suit});
+  }
+  if (hp < 11 || (hp === 11 && !allowed11)) {
+    return decision('PASS', 'P', 'OSTORD-OPEN-PASS-BELOW-OPENING', hp === 11
+      ? 'OSTÖRD v14: 11 HP outside fourth hand after three passes is not auto-opened.'
+      : 'No opening threshold is met; pass.', {module:'OPENING',sourceStatus:'SOURCE_RULE'});
+  }
+  return decision('UNDEFINED', null, 'OSTORD-OPEN-SPARES-PENDING', 'The source does not establish an automatic opening for this exact hand; no rule is inferred.', {module:'OPENING'});
 }
 module.exports = { decide };
