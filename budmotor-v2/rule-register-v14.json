@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "title": "Överlämning – STÖRD budgivning V14",
+    "date": "2026-11-21",
+    "authorityNote": "V14 states that the lathund is a reference/check, not automatically higher priority than prior user decisions. Do not invent missing conventions."
+  },
+  "protectedModules": ["OSTÖRD"],
+  "moduleSeparation": {
+    "STORD": "Our side opened; opponents subsequently act.",
+    "MOTHAND": "Opponents opened; our side acts.",
+    "status": "V14 source-supported trigger distinction"
+  },
+  "rules": [
+    {
+      "id": "V14_STRONG_2C_AFTER_INTERFERENCE",
+      "family": "Strong 2C opening; immediate opponent interference; partner response",
+      "sourceStatus": "Källstöd i Master V13 enligt V14, men exakta störningsbud/positioner saknas",
+      "details": {
+        "pass": "0–4 HP and no ace",
+        "double": "Penalty double, not takeout",
+        "naturalSuit": {
+          "sourceMinimum": "At least 5 cards and 5+ HP",
+          "automaticMotorMinimum": "At least 6 cards",
+          "mustRemainDistinct": true
+        },
+        "2NT": "Balanced hand, 5+ HP, stopper in the interference suit"
+      },
+      "negativeConditions": [
+        "Positive hand may not pass",
+        "Do not interpret the double as takeout where this sequence specifies penalty"
+      ],
+      "missing": [
+        "Exact interference calls and positions",
+        "Complete priority/choice table"
+      ],
+      "implementation": "Proposed-call assessor only; not a bidding selector",
+      "tests": [
+        "strong2c-pass-boundaries",
+        "strong2c-double-penalty",
+        "strong2c-source-vs-automatic-length",
+        "strong2c-2nt-balanced-stopper",
+        "strong2c-legal-level"
+      ]
+    },
+    {
+      "id": "V14_MODULE_TRIGGER",
+      "family": "Auction mode classification",
+      "sourceStatus": "V14 section 4 trigger definitions",
+      "details": {
+        "OSTORD": "Opponents have only passed after our opening",
+        "STORD": "Our side opened and opponents subsequently bid, doubled, or redoubled",
+        "MOTHAND": "Opponents opened and our side acts",
+        "passAfterInterference": "Sequence-specific; do not assume the state resets"
+      },
+      "implementation": "State classification only; no call interpretation",
+      "tests": ["mode-ostord", "mode-stord", "mode-mothand", "mode-unresolved"]
+    },
+    {
+      "id": "V14_FIT_AND_POINT_TYPES",
+      "family": "Shared STORD data rules",
+      "sourceStatus": "V14 section 3",
+      "details": {
+        "fitConfirmed": "At least 8 combined trumps",
+        "points": "HP before trump is fixed; support points after fit/trump status",
+        "shortnessEP": "Void +3, singleton +2, doubleton +1",
+        "trumpLengthEP": "9 trumps +1; 10 +2; 11–13 +3 is explicitly flagged as conflicting and must not be locked without latest user decision"
+      },
+      "implementation": "Not yet implemented in STORD v2",
+      "tests": []
+    },
+    {
+      "id": "V14_STORD_GAME_SLAM_THRESHOLDS",
+      "family": "Game and slam thresholds",
+      "sourceStatus": "V14 section 3",
+      "details": {
+        "3NT": "25 HP",
+        "4Major": "26 support points",
+        "5Minor": "28 support points",
+        "slamInvestigation": "From 29 HP/support points",
+        "smallSlamPossible": "32",
+        "grandSlamPossible": "36",
+        "qualification": "Only with fit/point type/requirements satisfied; investigation thresholds are not final contracts"
+      },
+      "implementation": "Not yet implemented in STORD v2",
+      "tests": []
+    }
+  ],
+  "explicitGaps": [
+    "Documents 24–30 exact sequences and hand profiles are not present in V14 source bundle",
+    "M-19, M-20, M-21 original problem statements/sequences are missing",
+    "Trump-length EP 11+ conflict requires latest user decision",
+    "Exact 1NT-interference, 3-level preempt, repeated-double and 2D-question continuation tables remain incomplete",
+    "No mechanical suit rotation; every actual sequence must be checked independently"
+  ],
+  "testingProtocol": [
+    "Legality",
+    "Semantics",
+    "Alternative bids and priority",
+    "Boundary cases",
+    "Contradiction cases",
+    "Regression against locked OSTORD",
+    "Report legality and system correctness separately"
+  ]
+}
