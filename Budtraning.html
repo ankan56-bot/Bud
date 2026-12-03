@@ -444,19 +444,25 @@ function slamNtDeal(){
   }
   throw new Error('Kunde inte skapa en sangslamgiv med '+(wantFit?'8-kortsfit':'utan 8-kortsfit')+'.');
 }
-function biasedDeal(mode,focus){
+function biasedDeal(mode,focus,humanSeats){
   if(focus==='dubbling')return dubDeal();
   if(focus==='slamnt')return slamNtDeal();
   var f=rng()<0.8||focus==='inkliv'?oppClear:oppBorder,d,i;
   // Temagivarna ska inte dessutom kräva två starka motståndare:
   // det gör flera teman matematiskt omöjliga (t.ex. 2♣ och slam).
   // "Alla bjuder" betyder att motståndarna får bjuda, inte att båda måste kunna öppna.
-  var oppCond=mode==='stord'&&(focus==='alla'||focus==='inkliv');
+  var oppCond=mode==='stord'&&focus==='inkliv';
   var quietCond=mode==='ostord';
   function modeOk(x){return (!oppCond||(f(x.E)&&f(x.W)))&&(!quietCond||oppMustPass(x))}
   for(i=0;i<20000;i++){
     d=shuffleDeal();if(!focusOk(d,focus)||!modeOk(d))continue;
-    if(focus==='alla'&&rng()>Math.exp(0.133*(hpOf(d.N)+hpOf(d.S)-40)))continue;
+    if(focus==='alla'){
+      // Slams are separate themes and never enter this ordinary-deal distribution.
+      // A human opponent means one human in E/W; keep the unweighted 20-point mean.
+      var humanOpp=Array.isArray(humanSeats)&&humanSeats.some(function(s){return s==='E'||s==='W'});
+      var tilt=humanOpp?0:0.133;
+      if(tilt&&rng()>Math.exp(tilt*(hpOf(d.N)+hpOf(d.S)-40)))continue;
+    }
     return d;
   }
   if(focus&&focus!=='alla'){
@@ -583,7 +589,7 @@ function advance(st){
 function newDeal(no,mode,focus,seed,humanSeats){
   rng=mulberry(seed);
   if(focus==='dubbling'||focus==='inkliv')mode='stord';
-  var hd=biasedDeal(mode,focus),dl=hd.dealer;delete hd.dealer;
+  var hd=biasedDeal(mode,focus,humanSeats),dl=hd.dealer;delete hd.dealer;
   if(!dl)dl=themeDealer(hd,focus||'alla');
   var humans=Array.isArray(humanSeats)&&humanSeats.length?SEATS.filter(function(s){return humanSeats.indexOf(s)>=0}):['N','S'];
   return {id:'g'+seed,seed:seed,no:no,mode:mode,focus:focus||'alla',hands:hd,dealer:dl,bids:[],humanSeats:humans,review:null,rep:0};
