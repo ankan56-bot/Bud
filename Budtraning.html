@@ -173,6 +173,7 @@ button:disabled{opacity:.3;cursor:default}
 <script src="rattningsmotor.js"></script>
 <script src="dds-integration.js"></script>
 <script src="analysmotor.js"></script>
+<script src="budmotor/browser.js"></script>
 <script>
 (function(){
 var SU=['C','D','H','S','N'],SYM={C:'♣',D:'♦',H:'♥',S:'♠',N:'NT'},RK={14:'E',13:'K',12:'D',11:'Kn',10:'T'};
@@ -572,6 +573,25 @@ function strategicBotFallback(st,botSeat,node){
   return null;
 }
 function botCall(st,botSeat){
+  // First-integration slice: the new source-labeled engine owns opening decisions
+  // only while the auction contains passes exclusively. Undefined/gap results
+  // deliberately fall through to the existing correction key.
+  if(window.BudMotorEngine && st.bids.length<=3 && st.bids.every(function(b){return b.c==='P'})){
+    try{
+      var hand=st.hands[botSeat],lengths=shapeOf(hand),honors={C:[],D:[],H:[],S:[]};
+      hand.forEach(function(card){
+        var suit=card[0],rank=+card.slice(1);
+        if(honors[suit]){var honor={14:'A',13:'K',12:'Q',11:'J'}[rank];if(honor)honors[suit].push(honor);}
+      });
+      var decision=window.BudMotorEngine.decide({
+        auction:{dealer:st.dealer,calls:st.bids.map(function(b){return {seat:b.s,call:b.c};})},
+        hand:{seat:botSeat,hp:hpOf(hand),lengths:lengths,balanced:isBal(lengths),honors:honors}
+      });
+      if(decision && (decision.status==='BID'||decision.status==='PASS') && decision.call && legal(st,decision.call,botSeat)){
+        return R(decision.call,bidHandFacts(hand,decision.call)+' · Ny budmotor: '+decision.explanation);
+      }
+    }catch(engineError){/* Keep the existing trainer available if integration input is incomplete. */}
+  }
   if(st.mode==='ostord'){var hs=st.humanSeats||['N','S'];if(!hs.some(function(h){return side(h)===side(botSeat)}))return R('P')}
   var trial=st.bids.concat([{s:botSeat,c:'P'}]);
   var node;
