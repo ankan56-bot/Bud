@@ -63,7 +63,7 @@
     if (!Number.isInteger(level) || level < 1 || level > 7) throw new Error("Kontraktsnivån måste vara 1–7.");
     if (trump !== "N" && !SUITS.includes(trump)) throw new Error("Ogiltig trumf.");
     validateHands(config.hands);
-    const dummy = nextSeat(declarer);
+    const dummy = nextSeat(nextSeat(declarer));
     const leader = nextSeat(declarer);
     return {
       version: 1, id: config.id || null, contract: { level, trump },
