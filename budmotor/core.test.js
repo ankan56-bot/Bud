@@ -111,3 +111,15 @@ test('20 HP semi-balanced 5-4-2-2 qualifies for strong 2C, not 2NT', () => {
   const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:5,H:4,D:2,C:2},balanced:false,holds:{}} });
   assert.equal(result.call, '2C');
 });
+
+test('11 HP outside fourth seat is left as a source gap', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:11,lengths:{S:4,H:4,D:3,C:2},balanced:true,holds:{}} });
+  assert.equal(result.status, 'UNDEFINED');
+  assert.equal(result.ruleId, 'OSTORD-OPEN-11-OTHER-SEAT');
+});
+
+test('below 11 HP passes', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:10,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
+  assert.equal(result.status, 'PASS');
+  assert.equal(result.call, 'P');
+});
