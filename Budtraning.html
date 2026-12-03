@@ -682,7 +682,7 @@ function playPanelHtml(st,me,g){
     h+='</div>';
   }
   if(s.openingLeadMade)handButtons(s.dummy,'Blindeman');
-  handButtons(me,'Din hand');
+  if(me!==s.dummy)handButtons(me,'Din hand');
   h+='</div>';return h;
 }
 function playConfig(st){return {id:st.id,hands:st.hands,bids:st.bids};}
