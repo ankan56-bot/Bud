@@ -112,6 +112,28 @@ test('v2: balanced 20–21 HP opens 2NT; adjacent values remain unassigned', () 
   for (const hp of [19, 22]) assert.equal(decide(state(hp, { C: 3, D: 3, H: 3, S: 4 })).status, 'UNDEFINED');
 });
 
+test('v2: 1NT range has priority over the 2NT opening rule', () => {
+  for (const hp of [15, 16, 17]) {
+    const result = decide(state(hp, { C: 3, D: 3, H: 3, S: 4 }));
+    assert.equal(result.call, '1N');
+    assert.notEqual(result.call, '2N');
+  }
+});
+
+test('v2: balanced 5-3-3-2 at 20–21 HP is eligible for 2NT', () => {
+  for (const hp of [20, 21]) {
+    assert.equal(decide(state(hp, { C: 2, D: 3, H: 5, S: 3 })).call, '2N');
+  }
+});
+
+test('v2: unbalanced 20–21 HP is not assigned 2NT', () => {
+  for (const hp of [20, 21]) {
+    const result = decide(state(hp, { C: 6, D: 3, H: 2, S: 2 }));
+    assert.equal(result.status, 'UNDEFINED');
+    assert.notEqual(result.call, '2N');
+  }
+});
+
 test('v2: balanced 14 HP is not assigned 1NT', () => {
   const result = decide(state(14, { C: 3, D: 3, H: 3, S: 4 }));
   assert.equal(result.status, 'UNDEFINED');
