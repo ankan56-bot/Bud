@@ -137,6 +137,22 @@ function assessStrong2CInterference(state, proposedCall) {
   const facts = state.ruleFacts || {};
   const rule = 'V14_STRONG_2C_AFTER_INTERFERENCE';
   if (!Number.isFinite(hp) || hp < 0 || hp > 37) return result('INVALID_HAND', null, null, 'HP must be a number from 0 to 37.');
+
+  // A semantic assessment must not bless a call that is illegal at this
+  // actual level. Pass remains legal; all non-pass actions are checked against
+  // the opponent's interference contract before their meaning is assessed.
+  const callRank = call => isContract(call) ? Number(call[0]) * 5 + 'CDHSN'.indexOf(call[1]) : -1;
+  if (proposedCall !== 'P') {
+    if (interference.call === 'X' || interference.call === 'XX') {
+      return result('UNDEFINED', null, rule, 'The recorded interference is not a contract; this validator does not infer a legal competitive response.');
+    }
+    if (proposedCall === 'X') {
+      if (!isContract(interference.call)) return result('REJECTED', 'X', rule, 'A penalty double is not legal over a pass or a non-contract call.');
+    } else if (!isContract(proposedCall) || !isContract(interference.call) || callRank(proposedCall) <= callRank(interference.call)) {
+      return result('REJECTED', proposedCall, rule, 'The proposed contract is not legally higher than the opponent interference.');
+    }
+  }
+
   if (proposedCall === 'P') {
     if (!Number.isInteger(facts.aces) || facts.aces < 0 || facts.aces > 4) {
       return result('UNDEFINED', null, rule, 'Pass is only documented for 0–4 HP with no ace; ace count is required.');
