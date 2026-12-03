@@ -173,4 +173,35 @@ function assessStrong2CInterference(state, proposedCall) {
   return result('UNDEFINED', null, rule, 'V14 does not provide a complete response table for this call or position.');
 }
 
-module.exports = { decide, validateAuction, isBalanced, assessStrong2CInterference };
+/**
+ * Classify the auction module from the V14 trigger rules.
+ * Perspective is the partnership containing perspectiveSeat.
+ * This only classifies the state; it does not interpret calls or choose a bid.
+ */
+function classifyAuctionMode(auction, perspectiveSeat) {
+  if (!auction || !SEATS.includes(auction.dealer) || !SEATS.includes(perspectiveSeat) || !Array.isArray(auction.calls)) {
+    return { mode: 'UNRESOLVED', reason: 'Missing/invalid auction or perspective seat.' };
+  }
+  const firstContractIndex = auction.calls.findIndex(entry => entry && isContract(entry.call));
+  if (firstContractIndex < 0) return { mode: 'UNRESOLVED', reason: 'No opening contract has been made.' };
+  const opening = auction.calls[firstContractIndex];
+  const perspectiveSide = SIDE[perspectiveSeat];
+  const openingSide = SIDE[opening.seat];
+  const laterCalls = auction.calls.slice(firstContractIndex + 1);
+  const opponentIntervened = laterCalls.some(entry =>
+    entry && SIDE[entry.seat] !== openingSide && entry.call !== 'P'
+  );
+  if (openingSide === perspectiveSide) {
+    if (opponentIntervened) {
+      return { mode: 'STORD', openingSeat: opening.seat, reason: 'Our side opened and opponents subsequently acted.' };
+    }
+    return { mode: 'OSTORD', openingSeat: opening.seat, reason: 'Our side opened; opponents have only passed so far.' };
+  }
+  const ourSideActed = laterCalls.some(entry => entry && SIDE[entry.seat] === perspectiveSide);
+  if (ourSideActed) {
+    return { mode: 'MOTHAND', openingSeat: opening.seat, reason: 'Opponents opened and our side subsequently acted.' };
+  }
+  return { mode: 'UNRESOLVED', openingSeat: opening.seat, reason: 'Opponents opened; our side has not acted yet.' };
+}
+
+module.exports = { decide, validateAuction, isBalanced, assessStrong2CInterference, classifyAuctionMode };
