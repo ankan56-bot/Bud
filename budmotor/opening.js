@@ -43,12 +43,12 @@ function chooseLongest(hand) {
     if (tied.includes('S')) return 'S';
     if (tied.includes('C') && tied.includes('D')) {
       const cHp = suitHp(hand, 'C'), dHp = suitHp(hand, 'D');
-      if (cHp !== null && dHp !== null && cHp !== dHp) return cHp > dHp ? 'C' : 'D';
+      if (cHp === null || dHp === null) return null;
+      if (cHp !== dHp) return cHp > dHp ? 'C' : 'D';
       const cHonors = honorVector(hand, 'C'), dHonors = honorVector(hand, 'D');
-      if (cHonors && dHonors) {
-        for (let i=0;i<4;i++) if (cHonors[i] !== dHonors[i]) return cHonors[i] > dHonors[i] ? 'C' : 'D';
-      }
-      return null; // Missing/equal tie-break evidence is not permission to assume clubs.
+      if (!cHonors || !dHonors) return null;
+      for (let i=0;i<4;i++) if (cHonors[i] !== dHonors[i]) return cHonors[i] > dHonors[i] ? 'C' : 'D';
+      return 'C'; // Explicit final tie-break in the source.
     }
   }
   // For equal 5-5 or 6-6 lengths, choose the higher-ranking suit.
