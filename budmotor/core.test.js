@@ -84,3 +84,19 @@ test('11 HP opens in fourth hand after three passes', () => {
   const result = decide({ auction:{dealer:'N',calls:[{seat:'N',call:'P'},{seat:'E',call:'P'},{seat:'S',call:'P'}]}, hand:{seat:'W',hp:11,lengths:{S:4,H:4,D:3,C:2},balanced:false,holds:{}} });
   assert.equal(result.call, '1H');
 });
+
+test('engine rejects a hand that is not next to call', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'E',hp:16,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
+  assert.equal(result.status, 'WRONG_TURN');
+  assert.equal(result.call, null);
+});
+
+test('4-4-4-1 opening uses the lowest four-card suit', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:12,lengths:{S:4,H:4,D:4,C:1},balanced:false,holds:{}} });
+  assert.equal(result.call, '1D');
+});
+
+test('four passes return auction ended, not another opening', () => {
+  const result = decide({ auction:{dealer:'N',calls:[{seat:'N',call:'P'},{seat:'E',call:'P'},{seat:'S',call:'P'},{seat:'W',call:'P'}]}, hand:{seat:'N',hp:16,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
+  assert.equal(result.status, 'AUCTION_ENDED');
+});
