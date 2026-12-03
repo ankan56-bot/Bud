@@ -40,6 +40,17 @@ test('V14 strong 2C interference: pass requires 0–4 HP and no ace', () => {
   assert.equal(assessStrong2CInterference(competitive2C(3, { C: 3, D: 3, H: 3, S: 4 }), 'P').status, 'UNDEFINED');
 });
 
+test('V14 strong 2C interference: assessor rejects contracts below the actual interference level', () => {
+  const highInterference = {
+    auction: { dealer: 'N', calls: [{ seat: 'N', call: '2C' }, { seat: 'E', call: '3D' }] },
+    hand: { seat: 'S', hp: 8, lengths: { C: 2, D: 3, H: 5, S: 3 } },
+    ruleFacts: { lengthThreshold: 'source' }
+  };
+  assert.equal(assessStrong2CInterference(highInterference, '2H').status, 'REJECTED');
+  assert.equal(assessStrong2CInterference(highInterference, '3H').status, 'ALLOWED');
+  assert.equal(assessStrong2CInterference(highInterference, 'X').status, 'ALLOWED');
+});
+
 test('V14 strong 2C interference: double is explicitly penalty, not takeout', () => {
   const result = assessStrong2CInterference(competitive2C(8, { C: 3, D: 3, H: 3, S: 4 }), 'X');
   assert.equal(result.status, 'ALLOWED');
