@@ -185,3 +185,51 @@ test('v2: opening rules require a complete, valid hand shape', () => {
   const malformed = decide(state(16, { C: 3, D: 3, H: 3, S: 5 }));
   assert.equal(malformed.status, 'UNDEFINED');
 });
+
+
+test('v2: auction validator recognizes a completed 1NT contract after three passes', () => {
+  const audit = validateAuction({
+    dealer: 'N',
+    calls: [
+      { seat: 'N', call: '1N' },
+      { seat: 'E', call: 'P' },
+      { seat: 'S', call: 'P' },
+      { seat: 'W', call: 'P' }
+    ]
+  });
+  assert.equal(audit.valid, true);
+  assert.equal(audit.ended, true);
+  assert.equal(audit.contract, '1N');
+});
+
+test('v2: auction validator rejects calls after the auction has ended', () => {
+  const audit = validateAuction({
+    dealer: 'N',
+    calls: [
+      { seat: 'N', call: '1N' },
+      { seat: 'E', call: 'P' },
+      { seat: 'S', call: 'P' },
+      { seat: 'W', call: 'P' },
+      { seat: 'N', call: 'P' }
+    ]
+  });
+  assert.equal(audit.valid, false);
+  assert.ok(audit.errors.some(error => error.code === 'AFTER_END'));
+});
+
+test('v2: auction validator accepts legal double and redouble sequence', () => {
+  const audit = validateAuction({
+    dealer: 'N',
+    calls: [
+      { seat: 'N', call: '1H' },
+      { seat: 'E', call: 'X' },
+      { seat: 'S', call: 'XX' },
+      { seat: 'W', call: 'P' },
+      { seat: 'N', call: 'P' },
+      { seat: 'E', call: 'P' }
+    ]
+  });
+  assert.equal(audit.valid, true);
+  assert.equal(audit.ended, true);
+  assert.equal(audit.doubled, 2);
+});
