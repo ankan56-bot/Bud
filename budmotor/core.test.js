@@ -46,3 +46,16 @@ test('unmigrated rule returns explicit UNDEFINED, never an invented bid', () => 
   assert.equal(result.status, 'UNDEFINED');
   assert.equal(result.call, null);
 });
+
+test('balanced 15–17 HP opens 1NT even with a five-card major', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:16,lengths:{S:5,H:3,D:3,C:2},balanced:true,holds:{}} });
+  assert.equal(result.status, 'BID');
+  assert.equal(result.call, '1N');
+  assert.equal(result.ruleId, 'OSTORD-OPEN-1NT-15-17');
+});
+
+test('balanced 14 HP is not assigned the 1NT opening rule', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:14,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
+  assert.equal(result.status, 'UNDEFINED');
+  assert.equal(result.call, null);
+});
