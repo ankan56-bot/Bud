@@ -20,6 +20,10 @@ independent v2 baseline. Its API is covered by smoke tests. The original
 
 `engine.js` now includes a narrowly scoped assessment function for the V14 strong-2C response after immediate opponent interference. It assesses a proposed call rather than choosing a bid, because the recovered source does not contain a complete priority/position table. The implementation keeps the source 5-card suit minimum distinct from the automatic 6-card minimum, and requires explicit ace/stopper facts where needed. It does not yet model opener continuations or later competitive positions. The original motor remains untouched.
 
+## Source-traceable rule register
+
+`rule-register-v14.json` records the V14-supported facts, implementation scope, test IDs, and explicit gaps. A rule listed there is not automatically implemented or fully verified; check its `implementation` and `sourceStatus` fields.
+
 ## Test
 
 Run with Node.js:
