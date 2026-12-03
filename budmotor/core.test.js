@@ -61,12 +61,12 @@ test('balanced 14 HP is not assigned the 1NT opening rule', () => {
 });
 
 test('balanced 20–21 HP opens 2NT', () => {
-  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:3,H:3,D:4,C:3},balanced:true,holds:{}} });
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
   assert.equal(result.call, '2N');
 });
 
 test('22+ balanced opens strong 2C', () => {
-  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:22,lengths:{S:3,H:3,D:4,C:3},balanced:true,holds:{}} });
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:22,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
   assert.equal(result.call, '2C');
 });
 
@@ -99,4 +99,15 @@ test('4-4-4-1 opening uses the lowest four-card suit', () => {
 test('four passes return auction ended, not another opening', () => {
   const result = decide({ auction:{dealer:'N',calls:[{seat:'N',call:'P'},{seat:'E',call:'P'},{seat:'S',call:'P'},{seat:'W',call:'P'}]}, hand:{seat:'N',hp:16,lengths:{S:4,H:3,D:3,C:3},balanced:true,holds:{}} });
   assert.equal(result.status, 'AUCTION_ENDED');
+});
+
+test('balanced flag inconsistent with exact shape is rejected', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:5,H:4,D:2,C:2},balanced:true,holds:{}} });
+  assert.equal(result.status, 'INVALID_HAND');
+  assert.equal(result.ruleId, 'OPENING_SHAPE_CONFLICT');
+});
+
+test('20 HP semi-balanced 5-4-2-2 qualifies for strong 2C, not 2NT', () => {
+  const result = decide({ auction:{dealer:'N',calls:[]}, hand:{seat:'N',hp:20,lengths:{S:5,H:4,D:2,C:2},balanced:false,holds:{}} });
+  assert.equal(result.call, '2C');
 });
