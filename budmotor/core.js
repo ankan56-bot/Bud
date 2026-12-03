@@ -56,7 +56,7 @@ function validateAuction(auction) {
     }
     errors.push({ index, code: 'UNKNOWN_CALL', message: `Unknown call: ${call}.` });
   });
-  return { valid: errors.length === 0, ended, errors, contract, contractSide, doubled };
+  return { valid: errors.length === 0, ended, errors, contract, contractSide, doubled, nextToCall: ended ? null : expected };
 }
 
 function selectModule(auction) {
