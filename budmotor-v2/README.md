@@ -14,10 +14,14 @@ until v2 has broad rule coverage and passes regression testing.
 
 ## Current status
 
-The first isolated slice implements auction structural validation and the
-explicit opening rule that a balanced 15–17 HP hand opens 1NT. It is intentionally
-not a complete bidding system. More rules and tests must be migrated from the
-authoritative Nordisk Standard material before UI integration.
+A byte-for-byte copy of the stable engine now lives in `legacy-core.js` as the
+independent v2 baseline. Its API is covered by smoke tests. The original
+`rattningsmotor.js` is untouched.
+
+`engine.js` remains a small decision-interface scaffold; it is not yet the full
+replacement. Next, the baseline will be wrapped behind the v2 API and tested
+against the stable engine before any rule changes are made. The authoritative
+Nordisk Standard documents remain the rule source for all subsequent extensions.
 
 ## Test
 
