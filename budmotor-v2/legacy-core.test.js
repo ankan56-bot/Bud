@@ -11,12 +11,12 @@ test('v2 baseline: copied engine exposes the stable judging API', () => {
 });
 
 test('v2 baseline: copied engine validates a legal completed pass-out', () => {
-  const result = legacy.validateAuction([
+  const result = legacy.validateAuction({ dealer: 'N', bids: [
     { s: 'N', c: 'P' },
     { s: 'E', c: 'P' },
     { s: 'S', c: 'P' },
     { s: 'W', c: 'P' }
-  ], 'N');
+  ] });
   assert.equal(result.valid, true);
   assert.equal(result.ended, true);
 });
