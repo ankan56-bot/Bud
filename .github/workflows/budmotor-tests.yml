@@ -6,6 +6,7 @@ on:
       - work/ny-budmotor
     paths:
       - 'budmotor/**'
+      - 'Budtraning.html'
       - '.github/workflows/budmotor-tests.yml'
   workflow_dispatch:
 
